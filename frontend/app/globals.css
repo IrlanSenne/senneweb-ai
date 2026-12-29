@@ -377,12 +377,13 @@ footer {
   padding: 0.9rem 1.6rem;
   border-radius: 999px;
   border: 1px solid var(--line);
-  color: var(--ink);
+  background: transparent;
+  color: var(--accent);
   cursor: pointer;
 }
 .btn-ghost-chat:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  background: var(--accent-soft, rgba(59, 130, 246, 0.1));
 }
 .btn-whatsapp {
   display: inline-flex;

@@ -22,6 +22,7 @@ export default function ChatPage() {
   const [error, setError] = useState(null);
   const [field, setField] = useState(null); // which brief field this turn asks about
   const [editing, setEditing] = useState(false); // mid a post-preview edit exchange
+  const [preparing, setPreparing] = useState(false); // answering the interview's last question (slow: builds the site)
   const [color1, setColor1] = useState("#1e5fa8");
   const [color2, setColor2] = useState("#f5a524");
 
@@ -69,6 +70,7 @@ export default function ChatPage() {
       setError(e.message);
     } finally {
       setLoading(false);
+      setPreparing(false);
     }
   }
 
@@ -76,6 +78,7 @@ export default function ChatPage() {
     const text = input.trim();
     if (!text || loading || (done && !editing)) return;
     setInput("");
+    setPreparing(field === "wants_whatsapp");
     sendTurn(text);
   }
 
@@ -160,7 +163,9 @@ export default function ChatPage() {
                   {m.text}
                 </div>
               ))}
-              {loading && <div className="msg bot typing">a escrever…</div>}
+              {loading && (
+                <div className="msg bot typing">{preparing ? "a preparar o teu site…" : "a escrever…"}</div>
+              )}
             </div>
 
             {!done || editing ? (

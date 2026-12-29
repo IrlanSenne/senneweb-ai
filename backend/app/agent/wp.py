@@ -84,6 +84,9 @@ def _page_content_from_file(path: str) -> str:
     style = re.search(r"<style>(.*?)</style>", doc, re.S)
     body = re.search(r"<body>(.*)</body>", doc, re.S)
     inner = body.group(1).strip() if body else doc
+    # Strip the preview-only inline WYSIWYG editor (floating "Editar" button +
+    # pencils) — self-editing stops once a site is actually published.
+    inner = re.sub(r'<div id="sw-inline-editor">.*?</div>\s*', "", inner, flags=re.S)
     style_tag = f"<style>{_scope_css(style.group(1))}</style>" if style else ""
     content = _FONTS + style_tag + inner
     # Neutralise WordPress' wpautop: strip whitespace between tags (so it has no

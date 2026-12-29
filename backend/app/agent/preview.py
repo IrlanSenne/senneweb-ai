@@ -348,6 +348,107 @@ WA_SVG = (
 )
 
 
+# Lightweight inline WYSIWYG for the client reviewing their own preview: a
+# floating "Editar" button reveals a pencil beside every visible text block;
+# clicking a pencil makes just that block editable in place. This is
+# visual-only for now (no save-to-backend yet) and must be stripped before a
+# page is published to WordPress (see wp.py's _page_content_from_file) — once
+# the site is live, self-editing stops per the support-only business rule.
+INLINE_EDITOR = """
+<div id="sw-inline-editor">
+<style>
+.sw-edit-btn{position:fixed;right:20px;bottom:20px;z-index:9999;border:none;border-radius:999px;
+padding:.85rem 1.4rem;font-weight:700;font-family:inherit;font-size:.95rem;
+background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 30px -10px rgba(0,0,0,.6);cursor:pointer;}
+.sw-pencil{position:fixed;z-index:9998;width:28px;height:28px;border-radius:50%;
+border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-size:13px;line-height:1;
+cursor:pointer;display:flex;align-items:center;justify-content:center;
+box-shadow:0 4px 12px -4px rgba(0,0,0,.6);}
+.sw-pencil:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+[data-sw-editing="true"]{outline:2px dashed var(--accent);outline-offset:3px;border-radius:4px;}
+</style>
+<button id="sw-edit-toggle" class="sw-edit-btn" type="button">\u270f\ufe0f Editar</button>
+<script>
+(function(){
+  var SELECTOR = ['.hero h1','.hero p.lead','.hero .eyebrow','.head h2','.head p','.head .eyebrow',
+    '.card h3','.card p','.item h3','.item p','.step h3','.step p','.vtile b','.vtile span',
+    '.ctaband h2','.about p'].join(',');
+  var btn = document.getElementById('sw-edit-toggle');
+  var pencils = [];
+  var editing = false;
+
+  function clearPencils(){
+    pencils.forEach(function(p){ p.remove(); });
+    pencils = [];
+  }
+
+  function makePencil(el){
+    var p = document.createElement('button');
+    p.type = 'button';
+    p.className = 'sw-pencil';
+    p.textContent = '\u270f\ufe0f';
+    p.setAttribute('aria-label', 'Editar este texto');
+    p._target = el;
+    p.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      el.setAttribute('contenteditable', 'true');
+      el.setAttribute('data-sw-editing', 'true');
+      el.focus();
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    });
+    document.body.appendChild(p);
+    return p;
+  }
+
+  function placePencils(){
+    pencils.forEach(function(p){
+      var r = p._target.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) { p.style.display = 'none'; return; }
+      p.style.display = 'flex';
+      p.style.top = Math.max(4, r.top - 2) + 'px';
+      p.style.left = (r.right + 6) + 'px';
+    });
+  }
+
+  function enterEdit(){
+    editing = true;
+    btn.textContent = '\U0001f4be Salvar';
+    document.querySelectorAll(SELECTOR).forEach(function(el){
+      if (el.closest('header, footer, nav, #sw-inline-editor')) return;
+      if (!el.textContent.trim()) return;
+      pencils.push(makePencil(el));
+    });
+    placePencils();
+    window.addEventListener('scroll', placePencils, true);
+    window.addEventListener('resize', placePencils);
+  }
+
+  function exitEdit(){
+    editing = false;
+    btn.textContent = '\u270f\ufe0f Editar';
+    document.querySelectorAll('[data-sw-editing="true"]').forEach(function(el){
+      el.removeAttribute('contenteditable');
+      el.removeAttribute('data-sw-editing');
+    });
+    clearPencils();
+    window.removeEventListener('scroll', placePencils, true);
+    window.removeEventListener('resize', placePencils);
+  }
+
+  btn.addEventListener('click', function(){
+    if (editing) { exitEdit(); } else { enterEdit(); }
+  });
+})();
+</script>
+</div>
+"""
+
+
 FEATURES = [
     ("search", "Pronto para o Google", "Otimizado para aparecer nas pesquisas."),
     ("mobile", "Perfeito no telemóvel", "Impecável em qualquer ecrã."),
@@ -728,6 +829,7 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
   <div class="fine">{name} · pré-visualização gerada por <span class="badge">senneweb-ai</span> · modelo {esc(kit["name"])}</div>
 </div></footer>
 {wa_button}
+{INLINE_EDITOR}
 </body>
 </html>"""
 
