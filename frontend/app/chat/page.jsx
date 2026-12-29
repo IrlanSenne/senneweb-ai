@@ -383,7 +383,7 @@ export default function ChatPage() {
             ) : (
               <div className="chat-done">
                 {previewUrl && (
-                  <a className="btn btn-ghost-chat" href={`${API}${previewUrl}`} target="_blank" rel="noopener noreferrer">
+                  <a className="btn btn-ghost-chat" href={previewUrl} target="_blank" rel="noopener noreferrer">
                     {copy.viewPreview}
                   </a>
                 )}
@@ -391,7 +391,7 @@ export default function ChatPage() {
                   <a
                     className="btn btn-whatsapp"
                     href={`https://wa.me/${BUSINESS_WHATSAPP}?text=${encodeURIComponent(
-                      copy.waMessage(`${API}${previewUrl}`)
+                      copy.waMessage(previewUrl)
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"

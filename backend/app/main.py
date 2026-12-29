@@ -102,7 +102,11 @@ def chat(body: ChatIn):
 
     reply = state["messages"][-1].content
     preview_path = state.get("preview_path")
-    preview_url = f"/previews/{Path(preview_path).name}" if preview_path else None
+    # A client-facing URL on the main domain, not the Render backend's own
+    # hostname — wp-content/mu-plugins/senneweb-preview-proxy.php on the
+    # WordPress server fetches /previews/{stem}.html from this backend and
+    # serves it back under senneweb.online so the link looks like our own site.
+    preview_url = f"https://senneweb.online/preview-{Path(preview_path).stem}" if preview_path else None
 
     return ChatOut(
         thread_id=thread_id,
