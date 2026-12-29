@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export default function ChatPage() {
-  const [threadId, setThreadId] = useState(null);
   const [messages, setMessages] = useState([]); // { who: "bot" | "user", text }
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -43,7 +42,6 @@ export default function ChatPage() {
       if (!res.ok) throw new Error("Não consegui falar com o assistente. Tenta novamente.");
       const data = await res.json();
       threadRef.current = data.thread_id;
-      setThreadId(data.thread_id);
       setMessages((m) => [
         ...m,
         ...(text ? [{ who: "user", text }] : []),
@@ -99,9 +97,31 @@ export default function ChatPage() {
         </div>
       </header>
 
-      <section style={{ padding: "3rem 0 4.5rem" }}>
-        <div className={`wrap chat-grid ${previewUrl ? "with-preview" : ""}`}>
-          <div className="chat-panel">
+      <section className="chathero">
+        <div className="wrap grid">
+          <div>
+            <span className="eyebrow">Criação de sites profissionais</span>
+            <h1>
+              Cria o teu site <span className="hl">a conversar</span> connosco.
+            </h1>
+            <p className="lead">
+              Responde a algumas perguntas ao nosso assistente e vê a tua
+              pré-visualização a aparecer aqui mesmo, em tempo real.
+            </p>
+            <div className="pts">
+              <span>
+                <i className="dot">1</i> Conta-nos sobre o teu negócio
+              </span>
+              <span>
+                <i className="dot">2</i> Recebe uma pré-visualização à tua medida
+              </span>
+              <span>
+                <i className="dot">3</i> Aprova, e publicamos por ti
+              </span>
+            </div>
+          </div>
+
+          <div className="chat-card">
             <div className="chat-head">
               <span className="av">S</span>
               <div>
@@ -142,29 +162,55 @@ export default function ChatPage() {
                     {publishing ? "A publicar..." : "Aprovar e publicar o meu site"}
                   </button>
                 ) : (
-                  <a
-                    className="btn btn-primary"
-                    href={publishedUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <a className="btn btn-primary" href={publishedUrl} target="_blank" rel="noopener noreferrer">
                     Ver o meu site publicado →
                   </a>
                 )}
               </div>
             )}
-
-            {error && <p className="chat-error">{error}</p>}
           </div>
-
-          {previewUrl && (
-            <div className="preview-panel">
-              <p className="preview-label">Pré-visualização em direto</p>
-              <iframe src={`${API}${previewUrl}`} title="Pré-visualização do site" />
-            </div>
-          )}
         </div>
       </section>
+
+      {error && <p className="chat-error">{error}</p>}
+
+      {previewUrl && (
+        <section className="preview-sec">
+          <div className="wrap">
+            <span className="eyebrow section-eyebrow">Pré-visualização em direto</span>
+            <div className="preview-card">
+              <iframe src={`${API}${previewUrl}`} title="Pré-visualização do site" />
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="pricing">
+        <div className="wrap">
+          <div className="pcard">
+            <span className="eyebrow">Preço simples e transparente</span>
+            <div className="price">59,90€</div>
+            <div className="permo">
+              arranque único · depois <b>8,90€/mês</b>
+            </div>
+            <ul className="incl">
+              <li>Design à medida do teu negócio</li>
+              <li>Textos pensados para vender</li>
+              <li>Perfeito no telemóvel</li>
+              <li>Botão de WhatsApp</li>
+              <li>SEO base para aparecer no Google</li>
+              <li>Alojamento, domínio e SSL</li>
+              <li>Backups e atualizações de segurança</li>
+              <li>Pequenas alterações e suporte</li>
+            </ul>
+            <p className="permo" style={{ marginTop: "1.4rem", fontSize: ".85rem" }}>
+              A mensalidade mantém o site online: se cancelares, o site fica offline.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div className="note">A tua pré-visualização só é publicada depois de aprovares.</div>
 
       <footer>SenneWeb AI · {new Date().getFullYear()}</footer>
     </>
