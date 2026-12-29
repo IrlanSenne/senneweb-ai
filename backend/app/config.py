@@ -1,4 +1,6 @@
 """Central configuration — reads the .env. Switches Ollama (dev, free) <-> Claude (prod)."""
+import os
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,5 +22,20 @@ class Settings(BaseSettings):
     wp_user: str = ""           # WP username
     wp_app_password: str = ""   # WP application password (regenerate; keep in .env)
 
+    # LangSmith (optional tracing/cost observability for the LangGraph agent).
+    # This workspace lives on the AWS-hosted region, not LangSmith's default
+    # endpoint — without LANGSMITH_ENDPOINT every API call 403s.
+    langsmith_api_key: str = ""
+    langsmith_endpoint: str = "https://aws.api.smith.langchain.com"
+    langsmith_project: str = "senneweb-ai-production"
+
 
 settings = Settings()
+
+# langchain-core reads these straight from the process environment, not from
+# this Settings object, so they must be copied over before any LLM/graph is built.
+if settings.langsmith_api_key:
+    os.environ["LANGSMITH_TRACING"] = "true"
+    os.environ["LANGSMITH_ENDPOINT"] = settings.langsmith_endpoint
+    os.environ["LANGSMITH_API_KEY"] = settings.langsmith_api_key
+    os.environ["LANGSMITH_PROJECT"] = settings.langsmith_project

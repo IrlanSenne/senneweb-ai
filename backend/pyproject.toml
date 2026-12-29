@@ -10,6 +10,7 @@ dependencies = [
     "langchain-core>=0.3",
     "langchain-ollama>=0.2",
     "langchain-anthropic>=0.3",
+    "langsmith>=0.18",
     "pydantic-settings>=2.5",
     "requests>=2.32",
 ]

@@ -9,6 +9,8 @@
 #   WP_BASE_URL=https://senneweb.online
 #   WP_USER=claude
 #   WP_APP_PASSWORD=<WordPress application password>
+#   LANGSMITH_API_KEY=<from smith.langchain.com> (optional, enables tracing)
+#   LANGSMITH_ENDPOINT=https://aws.api.smith.langchain.com (this workspace's region)
 services:
   - type: web
     name: senneweb-ai-backend
@@ -30,4 +32,8 @@ services:
       - key: WP_USER
         sync: false
       - key: WP_APP_PASSWORD
+        sync: false
+      - key: LANGSMITH_API_KEY
+        sync: false
+      - key: LANGSMITH_ENDPOINT
         sync: false
