@@ -156,7 +156,7 @@ def build_preview(state: InterviewState) -> dict:
         return {}
     b, kit, content = state["brief"], state["template"], state["content"]
     market = state.get("market", "pt")
-    path = P.build(b, kit, content)
+    path = P.build(b, kit, content, market)
 
     summary = (
         (
@@ -242,7 +242,7 @@ def apply_edit(state: InterviewState) -> dict:
         )
     # else: colors/phone/email/wants_whatsapp feed the template directly, no LLM re-run needed
 
-    path = P.build(brief, kit, content)
+    path = P.build(brief, kit, content, market)
     summary = (
         "Pronto, atualizei isso! 🔁\n🔗 Sua pré-visualização está atualizada aqui embaixo 👇"
         if market == "br"

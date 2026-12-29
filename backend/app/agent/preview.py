@@ -155,6 +155,21 @@ HERO = {
                 "Profissionalismo e dedicação em cada detalhe.", "Fale connosco"),
 }
 
+HERO_BR = {
+    "health": ("Sua <span class='hl'>saúde</span> em primeiro lugar.",
+               "Cuidados modernos e um atendimento próximo, na {name}.", "Marcar consulta"),
+    "food": ("Sabor que faz você <span class='hl'>voltar</span>.",
+             "Na {name}, cada detalhe é pensado pra você. Venha conhecer.", "Ver o espaço"),
+    "ecommerce": ("Suas compras, a um <span class='hl'>clique</span> de distância.",
+                  "Descubra tudo o que a {name} tem pra você, com entrega em casa.", "Ver produtos"),
+    "services": ("Soluções sob <span class='hl'>medida</span> pro que você precisa.",
+                 "A {name} cuida de tudo pra você, com profissionalismo e confiança.", "Pedir orçamento"),
+    "legal": ("Defendemos os seus <span class='hl'>direitos</span>.",
+              "Assessoria jurídica clara e de confiança, na {name}.", "Marcar reunião"),
+    "generic": ("Bem-vindo à <span class='hl'>{name}</span>.",
+                "Profissionalismo e dedicação em cada detalhe.", "Fale conosco"),
+}
+
 
 # Closing CTA band headline per niche (natural, not awkward).
 CTA_BAND = {
@@ -164,6 +179,15 @@ CTA_BAND = {
     "services": "Vamos começar? Fale connosco hoje.",
     "legal": "Precisa de aconselhamento? Fale connosco.",
     "generic": "Vamos conversar sobre o que precisa.",
+}
+
+CTA_BAND_BR = {
+    "health": "Cuide de você hoje — marque sua consulta.",
+    "food": "Venha experimentar. Esperamos por você.",
+    "ecommerce": "Descubra tudo o que temos pra você.",
+    "services": "Vamos começar? Fale conosco hoje.",
+    "legal": "Precisa de assessoria? Fale conosco.",
+    "generic": "Vamos conversar sobre o que você precisa.",
 }
 
 
@@ -193,6 +217,33 @@ VALUE_TILES = {
                 ("shield", "Confiança", "Trabalho sério"),
                 ("bolt", "Resposta rápida", "Sem esperas"),
                 ("heart", "Atendimento próximo", "Pensado em si")],
+}
+
+VALUE_TILES_BR = {
+    "health": [("calendar", "Agendamento fácil", "Telefone, WhatsApp ou online"),
+               ("heart", "Atendimento próximo", "Ouvimos cada paciente"),
+               ("shield", "Higiene rigorosa", "Sua segurança em primeiro lugar"),
+               ("smile", "Foco no sorriso", "Prevenção e tratamento")],
+    "food": [("clock", "A qualquer hora", "Sua pausa do dia"),
+             ("heart", "Feito com carinho", "Cada detalhe conta"),
+             ("star", "Qualidade", "Ingredientes selecionados"),
+             ("chat", "Atendimento simpático", "Sinta-se em casa")],
+    "ecommerce": [("mobile", "Compra fácil", "Direto do celular"),
+                  ("shield", "Pagamento seguro", "Com toda a confiança"),
+                  ("bolt", "Entrega rápida", "Receba em casa"),
+                  ("chat", "Suporte ao cliente", "Estamos aqui pra ajudar")],
+    "services": [("calendar", "Agendamento simples", "Quando for melhor pra você"),
+                 ("shield", "Profissionalismo", "Trabalho de confiança"),
+                 ("bolt", "Resposta rápida", "Sem deixar você esperando"),
+                 ("chat", "Orçamento claro", "Sem surpresas")],
+    "legal": [("calendar", "Reunião rápida", "Presencial ou online"),
+              ("shield", "Confidencialidade", "Seu caso em segurança"),
+              ("chat", "Linguagem clara", "Sem juridiquês"),
+              ("check", "Acompanhamento", "Do início ao fim")],
+    "generic": [("calendar", "Fácil de contatar", "Quando você precisar"),
+                ("shield", "Confiança", "Trabalho sério"),
+                ("bolt", "Resposta rápida", "Sem demora"),
+                ("heart", "Atendimento próximo", "Pensado pra você")],
 }
 
 # "Why us" feature grid per niche: a title + (icon, title, text) items.
@@ -241,6 +292,51 @@ WHY_US = {
         ("chat", "Comunicação clara", "Explicamos tudo sem complicar.")]),
 }
 
+WHY_US_BR = {
+    "health": ("Um cuidado que faz a diferença", [
+        ("heart", "Atendimento próximo", "Ouvimos suas preocupações e explicamos cada passo, sem pressa."),
+        ("shield", "Higiene e segurança", "Levamos a esterilização e sua segurança muito a sério."),
+        ("calendar", "Agendamento simples", "Marque sua consulta por telefone, WhatsApp ou online."),
+        ("smile", "Foco no seu sorriso", "Da prevenção ao tratamento, cuidamos da sua saúde bucal."),
+        ("clock", "Horários que funcionam pra você", "Encontramos um horário que se encaixa no seu dia."),
+        ("chat", "Explicamos tudo", "Sem linguagem complicada — você entende cada opção.")]),
+    "food": ("Por que você vai querer nos visitar", [
+        ("heart", "Feito com carinho", "Cada prato é preparado com cuidado e dedicação."),
+        ("star", "Ingredientes de qualidade", "Escolhemos bem o que vai pra sua mesa."),
+        ("clock", "Sua pausa perfeita", "Um espaço pra desacelerar a qualquer hora do dia."),
+        ("chat", "Atendimento caloroso", "Sinta-se sempre bem-vindo e em casa."),
+        ("smile", "Ambiente acolhedor", "Pensado pra momentos bem vividos."),
+        ("pin", "Fácil de encontrar", "Venha nos visitar — esperamos por você.")]),
+    "ecommerce": ("Comprar aqui é simples e seguro", [
+        ("mobile", "Compre de qualquer lugar", "A loja vai com você no celular."),
+        ("shield", "Pagamento protegido", "Seus dados ficam seguros."),
+        ("bolt", "Entrega rápida", "Receba suas compras em casa."),
+        ("chat", "Suporte quando precisar", "Estamos aqui pra qualquer dúvida."),
+        ("star", "Produtos escolhidos a dedo", "Selecionamos o que vale a pena."),
+        ("heart", "Feito pensando em você", "Uma experiência de compra sem complicação.")]),
+    "services": ("Trabalho em que você pode confiar", [
+        ("shield", "Profissionalismo", "Fazemos o trabalho bem feito, de primeira."),
+        ("calendar", "Agendamento simples", "Marque quando for melhor pra você."),
+        ("bolt", "Resposta rápida", "Não deixamos você esperando."),
+        ("chat", "Orçamento claro", "Você sempre sabe o que vai pagar, sem surpresas."),
+        ("heart", "Atendimento próximo", "Cuidamos de tudo com atenção aos detalhes."),
+        ("star", "Qualidade garantida", "Nos comprometemos com o resultado.")]),
+    "legal": ("Assessoria jurídica em que você pode confiar", [
+        ("shield", "Confidencialidade total", "Seu caso tratado com total discrição."),
+        ("chat", "Sem juridiquês", "Explicamos cada passo em linguagem simples."),
+        ("calendar", "Disponibilidade", "Reuniões presenciais ou online, quando você precisar."),
+        ("check", "Acompanhamento próximo", "Estamos com você do início à resolução."),
+        ("star", "Rigor e profissionalismo", "Defendemos seus interesses com seriedade."),
+        ("heart", "Atenção ao seu caso", "Cada situação é única e tratada como tal.")]),
+    "generic": ("Por que somos a escolha certa", [
+        ("heart", "Atendimento próximo", "Tratamos cada cliente como único."),
+        ("shield", "Confiança", "Um trabalho sério, do início ao fim."),
+        ("bolt", "Resposta rápida", "Estamos aqui quando você precisar."),
+        ("star", "Qualidade", "Comprometidos com o melhor resultado."),
+        ("calendar", "Fácil de contatar", "A um telefonema de distância."),
+        ("chat", "Comunicação clara", "Explicamos tudo sem complicar.")]),
+}
+
 # Process steps per niche: title + (step title, text) list.
 STEPS = {
     "health": ("A sua visita, passo a passo", [
@@ -275,9 +371,43 @@ STEPS = {
         ("Resultado", "Entregamos com qualidade.")]),
 }
 
+STEPS_BR = {
+    "health": ("Sua visita, passo a passo", [
+        ("Marque sua consulta", "Escolha o horário que funciona melhor pra você."),
+        ("Avaliação", "Ouvimos e observamos com atenção."),
+        ("Plano de tratamento", "Explicamos as opções com clareza."),
+        ("Acompanhamento", "Cuidamos do seu sorriso ao longo do tempo.")]),
+    "food": ("Como funciona", [
+        ("Venha ou reserve", "Apareça ou reserve sua mesa."),
+        ("Escolha", "Descubra o que temos pra você."),
+        ("Saboreie", "Aproveite e fique à vontade."),
+        ("Volte sempre", "Esperamos por você na próxima vez.")]),
+    "ecommerce": ("Comprar é rápido", [
+        ("Explore", "Veja tudo o que temos pra você."),
+        ("Adicione ao carrinho", "Escolha o que mais gosta."),
+        ("Pague com segurança", "Vários métodos à escolha."),
+        ("Receba em casa", "Entregamos onde você quiser.")]),
+    "services": ("Como trabalhamos", [
+        ("Fale conosco", "Conte pra gente o que você precisa."),
+        ("Orçamento", "Apresentamos uma proposta clara."),
+        ("Mãos à obra", "Cuidamos de tudo pra você."),
+        ("Resultado", "Entregamos com qualidade.")]),
+    "legal": ("Como podemos ajudar", [
+        ("Marque uma reunião", "Conte pra gente sua situação."),
+        ("Análise do caso", "Avaliamos suas opções."),
+        ("Estratégia", "Definimos o melhor caminho, com você."),
+        ("Resolução", "Acompanhamos até o fim.")]),
+    "generic": ("Como funciona", [
+        ("Fale conosco", "Diga pra gente o que você precisa."),
+        ("Proposta", "Apresentamos a melhor solução."),
+        ("Execução", "Cuidamos de tudo pra você."),
+        ("Resultado", "Entregamos com qualidade.")]),
+}
 
-def hero_copy(niche: str, name: str) -> tuple[str, str, str]:
-    title, sub, cta = HERO.get(niche, HERO["generic"])
+
+def hero_copy(niche: str, name: str, market: str = "pt") -> tuple[str, str, str]:
+    hero = HERO_BR if market == "br" else HERO
+    title, sub, cta = hero.get(niche, hero["generic"])
     return title.format(name=name), sub.format(name=name), cta
 
 
@@ -629,8 +759,9 @@ def _pick_theme(colors: list[str]) -> str:
     return "dark"
 
 
-def render_html(brief: dict, kit: dict, content: dict) -> str:
+def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> str:
     esc = html.escape
+    is_br = market == "br"
     pal = _palette(brief["colors"])
     name = esc(brief["name"])
     phone = (brief.get("phone") or "").strip()
@@ -640,7 +771,7 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
     niche = kit.get("niche", "generic")
     logo_mark = _niche_svg(niche, 19, "#fff")
     hero_img = IMG.hero_image_url(niche, brief["name"])
-    h_title, h_sub, h_cta = hero_copy(niche, name)
+    h_title, h_sub, h_cta = hero_copy(niche, name, market)
 
     pages = list(content.items())
     contact = _find(content, "contac", "contato")
@@ -657,10 +788,11 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
         return f'<div class="head"><span class="eyebrow">{esc(eyebrow_text)}</span><h2>{title}</h2>{sub_html}</div>'
 
     # value band (niche-generic, true, no invented facts)
+    vtiles_src = VALUE_TILES_BR if is_br else VALUE_TILES
     value_tiles = "".join(
         f'<div class="vtile"><div class="ic">{_icon(ic, 20)}</div>'
         f'<div><b>{t}</b><span>{s}</span></div></div>'
-        for ic, t, s in VALUE_TILES.get(niche, VALUE_TILES["generic"])
+        for ic, t, s in vtiles_src.get(niche, vtiles_src["generic"])
     )
 
     # services / treatments (from the generated content)
@@ -674,7 +806,7 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
         )
 
     # why-us feature grid (niche-generic)
-    why_title, why_items = WHY_US.get(niche, WHY_US["generic"])
+    why_title, why_items = (WHY_US_BR if is_br else WHY_US).get(niche, (WHY_US_BR if is_br else WHY_US)["generic"])
     why_feat = "".join(
         f'<div class="item"><div class="ic">{_icon(ic, 22)}</div>'
         f'<div><h3>{t}</h3><p>{d}</p></div></div>'
@@ -682,7 +814,7 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
     )
     whyus_sec = (
         f'<section class="block soft"><div class="wrap">'
-        f'{_head("Porquê nós", why_title)}<div class="feat">{why_feat}</div></div></section>'
+        f'{_head("Por que nós" if is_br else "Porquê nós", why_title)}<div class="feat">{why_feat}</div></div></section>'
     )
 
     # about (honest placeholder — client fills real story)
@@ -697,7 +829,8 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
         )
 
     # process steps (niche-generic)
-    steps_title, steps_list = STEPS.get(niche, STEPS["generic"])
+    steps_src = STEPS_BR if is_br else STEPS
+    steps_title, steps_list = steps_src.get(niche, steps_src["generic"])
     steps_html = "".join(
         f'<div class="step"><div class="n">{i + 1}</div><h3>{t}</h3><p>{d}</p></div>'
         for i, (t, d) in enumerate(steps_list)
@@ -721,6 +854,8 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
     if contact:
         cn, cp = contact
         c_title, c_sub = esc(cp["title"]), esc(cp["subtitle"])
+    elif is_br:
+        cn, c_title, c_sub = "Contato", "Fale conosco", "Estamos aqui pra ajudar."
     else:
         cn, c_title, c_sub = "Contacto", "Fale connosco", "Estamos aqui para ajudar."
     # Contact actions only (no form) — WhatsApp / call / email, whichever exist.
@@ -728,10 +863,11 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
     if wants_wa and phone_digits:
         actions += (
             f'<a class="cbtn wa-btn" href="https://wa.me/{phone_digits}" '
-            f'target="_blank" rel="noopener">{WA_SVG} Falar no WhatsApp</a>'
+            f'target="_blank" rel="noopener">{WA_SVG} {"Falar no WhatsApp"}</a>'
         )
     if phone_digits:
-        actions += f'<a class="cbtn" href="tel:{esc(phone_digits)}">{_icon("phone", 20)} Contactar</a>'
+        contact_label = "Ligar" if is_br else "Contactar"
+        actions += f'<a class="cbtn" href="tel:{esc(phone_digits)}">{_icon("phone", 20)} {contact_label}</a>'
     if email:
         actions += f'<a class="cbtn ghost" href="mailto:{esc(email)}">{_icon("mail", 20)} Enviar email</a>'
     contact_block = (
@@ -747,7 +883,10 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
         fc.append(f'<a href="tel:{esc(phone_digits)}">{_icon("phone", 16)} {esc(phone)}</a>')
     if email:
         fc.append(f'<a href="mailto:{esc(email)}">{_icon("mail", 16)} {esc(email)}</a>')
-    footer_contacts = "".join(fc) or '<span style="color:#5d6b85">Contactos a definir</span>'
+    footer_contacts = "".join(fc) or (
+        '<span style="color:#5d6b85">Contatos a definir</span>' if is_br
+        else '<span style="color:#5d6b85">Contactos a definir</span>'
+    )
 
     # floating WhatsApp button (only if the client asked for one and gave a number)
     wa_button = (
@@ -773,8 +912,12 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
         + BIG_CSS
     )
 
+    cta_band_src = CTA_BAND_BR if is_br else CTA_BAND
+    saber_mais = "Saiba mais" if is_br else "Saber mais"
+    contato_heading = "Contato" if is_br else "Contacto"
+
     return f"""<!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="{"pt-BR" if is_br else "pt-PT"}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -797,7 +940,7 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
     <p class="lead">{h_sub}</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#{_slug(pages[-1][0])}">{esc(h_cta)}</a>
-      <a class="btn btn-ghost" href="#{services_anchor}">Saber mais</a>
+      <a class="btn btn-ghost" href="#{services_anchor}">{saber_mais}</a>
     </div>
     {trust_row}
   </div>
@@ -812,7 +955,7 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
 {steps_sec}
 
 <section class="ctaband"><div class="wrap">
-  <h2>{CTA_BAND.get(niche, CTA_BAND["generic"])}</h2>
+  <h2>{cta_band_src.get(niche, cta_band_src["generic"])}</h2>
   <a class="btn" href="#{_slug(pages[-1][0])}">{last_cta}</a>
 </div></section>
 
@@ -823,7 +966,7 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
     <div class="brand"><span class="mark">{logo_mark}</span>{name}</div>
     <div class="cols">
       <div class="fcol"><h4>Navegação</h4>{nav_links}</div>
-      <div class="fcol"><h4>Contacto</h4>{footer_contacts}</div>
+      <div class="fcol"><h4>{contato_heading}</h4>{footer_contacts}</div>
     </div>
   </div>
   <div class="fine">{name} · pré-visualização gerada por <span class="badge">senneweb-ai</span> · modelo {esc(kit["name"])}</div>
@@ -834,9 +977,9 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
 </html>"""
 
 
-def build(brief: dict, kit: dict, content: dict) -> Path:
+def build(brief: dict, kit: dict, content: dict, market: str = "pt") -> Path:
     """Render and write the preview HTML; return the file path."""
     PREVIEW_DIR.mkdir(exist_ok=True)
     path = PREVIEW_DIR / f"{_slug(brief['name'])}.html"
-    path.write_text(render_html(brief, kit, content), encoding="utf-8")
+    path.write_text(render_html(brief, kit, content, market), encoding="utf-8")
     return path
