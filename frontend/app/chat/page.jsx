@@ -16,6 +16,7 @@ export default function ChatPage() {
   const [publishedUrl, setPublishedUrl] = useState(null);
   const [error, setError] = useState(null);
   const [field, setField] = useState(null); // which brief field this turn asks about
+  const [editing, setEditing] = useState(false); // mid a post-preview edit exchange
   const [color1, setColor1] = useState("#1e5fa8");
   const [color2, setColor2] = useState("#f5a524");
 
@@ -54,6 +55,7 @@ export default function ChatPage() {
         { who: "bot", text: data.reply },
       ]);
       setField(data.field);
+      setEditing(data.editing);
       if (data.done) {
         setDone(true);
         setPreviewUrl(data.preview_url);
@@ -67,14 +69,19 @@ export default function ChatPage() {
 
   function handleSend() {
     const text = input.trim();
-    if (!text || loading || done) return;
+    if (!text || loading || (done && !editing)) return;
     setInput("");
     sendTurn(text);
   }
 
   function handleConfirmColors() {
-    if (loading || done) return;
+    if (loading || (done && !editing)) return;
     sendTurn(`${color1}, ${color2}`);
+  }
+
+  function handleEditClick() {
+    if (loading || publishedUrl) return;
+    sendTurn("__EDIT__");
   }
 
   async function handlePublish() {
@@ -151,7 +158,7 @@ export default function ChatPage() {
               {loading && <div className="msg bot typing">a escrever…</div>}
             </div>
 
-            {!done ? (
+            {!done || editing ? (
               <>
                 {field === "colors" && (
                   <div className="color-picker-row">
@@ -222,14 +229,24 @@ export default function ChatPage() {
                     Ver pré-visualização
                   </a>
                 )}
+                {!publishedUrl && (
+                  <button className="btn btn-ghost-chat" onClick={handleEditClick} disabled={loading}>
+                    Editar
+                  </button>
+                )}
                 {!publishedUrl ? (
                   <button className="btn btn-primary" onClick={handlePublish} disabled={publishing}>
                     {publishing ? "A publicar..." : "Aprovar e publicar o meu site"}
                   </button>
                 ) : (
-                  <a className="btn btn-primary" href={publishedUrl} target="_blank" rel="noopener noreferrer">
-                    Ver o meu site publicado →
-                  </a>
+                  <>
+                    <a className="btn btn-primary" href={publishedUrl} target="_blank" rel="noopener noreferrer">
+                      Ver o meu site publicado →
+                    </a>
+                    <p className="edit-note">
+                      O site já está no ar. Para pedires alguma alteração agora, fala com o nosso suporte.
+                    </p>
+                  </>
                 )}
               </div>
             )}
