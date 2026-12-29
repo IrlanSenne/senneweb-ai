@@ -8,6 +8,19 @@ paid — publishes the site (WordPress + Elementor) to managed hosting.
 > Work in progress. Built as a learning + portfolio project around
 > **LangGraph** agent design and pragmatic LLM engineering.
 
+**Live:** [app.senneweb.online/chat](https://app.senneweb.online/chat) (the
+assistant) · [senneweb.online](https://senneweb.online) (the business site it
+is sold from)
+
+|  |  |
+| --- | --- |
+| ![Homepage](docs/screenshots/site-homepage.png) | ![Chat assistant](docs/screenshots/chat-assistant.png) |
+
+The generated output is a real, deployable landing page — here with the
+in-preview editor open (see [Reviewing & editing a preview](#reviewing--editing-a-preview)):
+
+![Generated preview with the inline editor](docs/screenshots/generated-preview.png)
+
 ## What this project demonstrates
 
 - **LangGraph** agent with a typed state, conditional edges, and a checkpointer
@@ -23,6 +36,15 @@ paid — publishes the site (WordPress + Elementor) to managed hosting.
   line in `.env`, not the code.
 - **Structured outputs**: the interview produces a clean `brief` object that is
   the single source of truth feeding template choice, content, and publishing.
+- **Persistence & observability as first-class concerns**, not afterthoughts:
+  LangGraph checkpoints in Postgres so a conversation survives a backend
+  restart mid-interview, and every LLM call is traced in LangSmith.
+- **Next AI-engineering step (planned):** real LLM **tool calling** — a
+  LangChain `Tool` wired in through LangGraph's `ToolNode` — for the payments
+  and domain-availability step (e.g. checking if a domain is free via the
+  hosting provider's API). Everything up to here is a deterministic graph
+  plus LLM-for-content; this will be the first place the agent itself decides
+  to call an external action.
 
 ## Architecture
 
@@ -40,15 +62,43 @@ Client (chat, app.senneweb.online/chat)
 ### Interview graph (current)
 
 ```
-START → capture → (brief complete?) ──yes──→ choose_template → generate_content → build_preview → END
-                        └────────────no────→ ask → END
+START → capture → route() ──┬─ brief incomplete ──────→ ask ──────────────→ END
+                             ├─ brief complete ────────→ choose_template
+                             │                            → generate_content
+                             │                            → build_preview ──→ END
+                             ├─ "__EDIT__" sentinel ────→ offer_edit_menu ──→ END
+                             ├─ edit target chosen ─────→ ask_edit_value ──→ END
+                             ├─ edit value answered ────→ apply_edit ───────→ END
+                             └─ stray message, done ────→ noop ────────────→ END
 ```
 
-- `capture` — maps the client's reply into the right `brief` field (deterministic).
+- `capture` — maps the client's reply into the right `brief` field
+  (deterministic), or into the matching edit-flow step; sets a routing hint
+  (`edit_next`) so `route()` never has to re-derive intent.
 - `ask` — asks about the next missing field (fixed options + free text).
 - `choose_template` — picks the Elementor kit from the business niche.
 - `generate_content` — the LLM writes each page from the `brief`.
 - `build_preview` — renders the final, self-contained HTML preview.
+- `offer_edit_menu` / `ask_edit_value` / `apply_edit` — a chat-driven "change
+  one thing" flow once the preview is ready (pick a page/field, give the new
+  value or free-text feedback, only that part regenerates). Reachable over
+  the API; the chat UI now points people at the in-preview editor instead
+  (see below), so this is mostly exercised directly or kept for future reuse.
+
+## Reviewing & editing a preview
+
+The preview `build_preview` renders is a real static HTML page, served at
+`/previews/{slug}.html` — not an iframe or a mockup. It ships with a small,
+self-contained inline editor (vanilla JS, no framework): a floating "Editar"
+button reveals a pencil next to every visible text block; clicking a pencil
+makes just that block editable in place. It's visual-only today (nothing is
+saved back to the backend yet), and it's stripped out automatically before a
+page is published to WordPress — once a site is live, edits go through
+support rather than self-service, by design.
+
+Until publishing + payment are fully automated, the chat also surfaces a
+"Falar no WhatsApp" button once the preview is ready, pre-filled with the
+preview's link, so a lead isn't lost to an unfinished last step.
 
 ## Tech stack
 
@@ -125,5 +175,13 @@ docs/        notes and decisions
 - [x] Color picker (hex, 2 colors) in the interview
 - [x] Persistent conversation state (Postgres/Neon) — survives Render restarts
 - [x] LangSmith tracing
+- [x] Chat-driven post-interview edit flow (menu → regenerate just that part)
+- [x] In-preview inline editor (floating button + pencils, visual-only)
+- [x] Interim WhatsApp lead-capture button (while publish/payment isn't automated)
+- [ ] Photo upload (up to 3) + logo upload with color extraction for the palette
+- [ ] Optional Instagram/Facebook fields in the client's own contact info
+- [ ] **A real LangChain `Tool` via LangGraph's `ToolNode`** for the next
+      step: payments + domain availability. First place the LLM itself picks
+      an action instead of the graph deciding deterministically.
 - [ ] Domain field + availability check in the interview (planned alongside payments)
 - [ ] Payment + automated publishing
