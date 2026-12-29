@@ -646,20 +646,21 @@ img{max-width:100%}
 .hl{color:var(--accent)}
 .eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line);padding:.42rem .9rem;border-radius:999px;margin-bottom:1.2rem}
 .eyebrow::before{content:"";width:.45rem;height:.45rem;border-radius:50%;background:var(--accent)}
-.btn{display:inline-flex;align-items:center;gap:.5rem;font-weight:600;font-size:.98rem;padding:.9rem 1.6rem;border-radius:999px;transition:transform .15s ease,box-shadow .15s ease,background .15s ease;cursor:pointer;border:0}
+.btn{display:inline-flex;align-items:center;gap:.5rem;font-weight:600;font-size:.98rem;padding:.9rem 1.6rem;border-radius:999px;white-space:nowrap;transition:transform .15s ease,box-shadow .15s ease,background .15s ease;cursor:pointer;border:0}
 .btn-primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 14px 34px -12px var(--accent)}
 .btn-primary:hover{transform:translateY(-2px)}
 .btn-ghost{background:var(--ghost-bg);color:var(--heading);border:1px solid var(--ghost-bd)}
 .btn-ghost:hover{background:var(--ghost-bg-h)}
 
 header{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);background:var(--bg-blur);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;justify-content:space-between;height:4.6rem}
+.nav{display:flex;align-items:center;justify-content:space-between;min-height:4.6rem;gap:.8rem}
 .brand{font-weight:800;font-size:1.25rem;color:#fff;display:flex;align-items:center;gap:.55rem}
 .brand .mark{background:linear-gradient(135deg,var(--accent),var(--accent-d));color:var(--accent-ink);border-radius:12px;width:2.3rem;height:2.3rem;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -8px var(--accent)}
 .nav-links{display:flex;gap:1.7rem;align-items:center}
 .nav-links a{font-size:.94rem;font-weight:500;color:var(--muted)}
 .nav-links a:hover{color:var(--heading)}
-@media(max-width:860px){.nav-links a:not(.btn){display:none}}
+@media(max-width:860px){.nav-links a:not(.btn){display:none}.nav .btn{padding:.65rem 1.1rem;font-size:.86rem}}
+@media(max-width:400px){.brand{font-size:1.05rem}.brand .mark{width:2rem;height:2rem}.nav .btn{padding:.55rem .9rem;font-size:.78rem}}
 
 .hero{position:relative;overflow:hidden;background:var(--bg)}
 .hero::before{content:"";position:absolute;inset:0;background:radial-gradient(48rem 26rem at 80% -10%,var(--accent-glow),transparent 60%);pointer-events:none}
