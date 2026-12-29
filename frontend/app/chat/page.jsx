@@ -91,7 +91,7 @@ export default function ChatPage() {
           <div className="brand">
             <span className="mark">S</span>SenneWeb AI
           </div>
-          <a className="btn btn-primary" href="/">
+          <a className="btn btn-primary" href="https://senneweb.online">
             Voltar
           </a>
         </div>

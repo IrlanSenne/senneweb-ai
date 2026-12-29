@@ -77,6 +77,7 @@ SERVICE_EXAMPLES = {
     "health": "ex: implantes, limpezas, branqueamento",
     "food": "ex: menu do dia, eventos, take-away",
     "ecommerce": "ex: roupa, acessórios, envios para casa",
+    "legal": "ex: direito criminal, tributário, direito de família",
     "services": "ex: consultoria, projetos, manutenção",
     "generic": "ex: serviço A, serviço B, serviço C",
 }
