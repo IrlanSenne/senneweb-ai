@@ -1,0 +1,26 @@
+# Segredos — NUNCA commitar
+.env
+.env.local
+*.key
+credentials*.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+npm-debug.log*
+
+# Sistema
+.DS_Store
+*.log
+
+# Internal planning doc — kept private (business model / pricing)
+PLANO.md

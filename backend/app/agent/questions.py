@@ -1,0 +1,104 @@
+"""Fixed interview script + deterministic answer mapping.
+
+Why deterministic: small local models (and even larger ones) are unreliable at
+extracting a structured brief from free chat — they hallucinate pages, miss
+fields and drift language. So the CODE owns the flow and the capture; the LLM is
+saved for where it is genuinely good (content generation, later phases).
+
+All question text is client-facing, so it is written in Portuguese (PT-PT).
+"""
+import re
+
+# One entry per brief field. `options` are numbered multiple-choice; an empty
+# list means free text. `free_hint` is the "or type your own" line.
+QUESTIONS: dict[str, dict] = {
+    "business_type": {
+        "intro": "Para começarmos, que tipo de negócio tem?",
+        "options": [
+            "Restaurante / Café",
+            "Clínica / Dentista / Saúde",
+            "Loja online",
+            "Portefólio / Serviços profissionais",
+        ],
+        "free_hint": "ou escreva o seu caso",
+    },
+    "name": {
+        "intro": "Qual é o nome do negócio ou marca?",
+        "options": [],
+        "free_hint": "",
+    },
+    "colors": {
+        "intro": "Que cores prefere para o site? 🎨",
+        "options": [
+            "Azul e branco (limpo, confiável)",
+            "Verde e bege (natural, saudável)",
+            "Preto e dourado (elegante, premium)",
+        ],
+        "free_hint": "ou escreva as cores que quer (ex: azul, cinza e vermelho)",
+    },
+    "pages": {
+        "intro": "Que páginas quer no site?",
+        "options": ["As habituais: Início, Serviços, Sobre, Contacto"],
+        "free_hint": "ou escreva a lista de páginas que prefere",
+    },
+    "has_content": {
+        "intro": "Já tem logótipo e textos, ou criamos tudo por si?",
+        "options": ["Já tenho logótipo e textos", "Criem tudo por mim"],
+        "free_hint": "",
+    },
+}
+
+# Maps a chosen color option (1-based) to concrete colors.
+COLOR_PALETTES = {1: ["azul", "branco"], 2: ["verde", "bege"], 3: ["preto", "dourado"]}
+DEFAULT_PAGES = ["Início", "Serviços", "Sobre", "Contacto"]
+
+
+def parse_choice(answer: str, options: list[str]) -> int | None:
+    """If the answer starts with a valid option number, return it (1-based)."""
+    match = re.match(r"\s*(\d+)", answer)
+    if match:
+        n = int(match.group(1))
+        if 1 <= n <= len(options):
+            return n
+    return None
+
+
+def parse_list(answer: str) -> list[str]:
+    """Split free text like 'azul, cinza e vermelho' into a clean list.
+
+    Separators: comma, / ; & +, newline, and the standalone words 'e' and 'com'.
+    Word boundaries (\\b) keep words like 'verde'/'bege'/'creme' intact.
+    """
+    parts = re.split(r",|/|;|&|\+|\n|\be\b|\bcom\b", answer)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def capture_answer(field: str, answer: str, options: list[str]):
+    """Map the client's reply to the value stored in the brief — deterministic."""
+    answer = answer.strip()
+    choice = parse_choice(answer, options)
+
+    if field == "business_type":
+        return options[choice - 1] if choice else answer
+    if field == "name":
+        return answer
+    if field == "colors":
+        if choice:
+            return COLOR_PALETTES.get(choice, parse_list(answer))
+        return parse_list(answer)
+    if field == "pages":
+        if choice == 1:
+            return DEFAULT_PAGES
+        low = answer.lower()
+        # The client may accept the default in words ("as habituais", "sim"...).
+        if any(w in low for w in ["habitua", "normais", "básic", "basic", "essas", "sim", "de sempre"]):
+            return DEFAULT_PAGES
+        return parse_list(answer)
+    if field == "has_content":
+        if choice == 1:
+            return True
+        if choice == 2:
+            return False
+        low = answer.lower()
+        return not any(w in low for w in ["não", "nao", "criem", "cria", "crie", "façam", "facam"])
+    return answer
