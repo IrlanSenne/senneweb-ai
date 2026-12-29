@@ -357,7 +357,7 @@ WA_SVG = (
 INLINE_EDITOR = """
 <div id="sw-inline-editor">
 <style>
-.sw-edit-btn{position:fixed;right:20px;bottom:20px;z-index:9999;border:none;border-radius:999px;
+.sw-edit-btn{position:fixed;top:calc(4.6rem + 12px);left:50%;transform:translateX(-50%);z-index:9999;border:none;border-radius:999px;
 padding:.85rem 1.4rem;font-weight:700;font-family:inherit;font-size:.95rem;
 background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 30px -10px rgba(0,0,0,.6);cursor:pointer;}
 .sw-pencil{position:fixed;z-index:9998;width:28px;height:28px;border-radius:50%;

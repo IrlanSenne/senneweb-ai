@@ -21,7 +21,6 @@ export default function ChatPage() {
   const [publishedUrl, setPublishedUrl] = useState(null);
   const [error, setError] = useState(null);
   const [field, setField] = useState(null); // which brief field this turn asks about
-  const [editing, setEditing] = useState(false); // mid a post-preview edit exchange
   const [preparing, setPreparing] = useState(false); // answering the interview's last question (slow: builds the site)
   const [color1, setColor1] = useState("#1e5fa8");
   const [color2, setColor2] = useState("#f5a524");
@@ -61,7 +60,6 @@ export default function ChatPage() {
         { who: "bot", text: data.reply },
       ]);
       setField(data.field);
-      setEditing(data.editing);
       if (data.done) {
         setDone(true);
         setPreviewUrl(data.preview_url);
@@ -76,20 +74,15 @@ export default function ChatPage() {
 
   function handleSend() {
     const text = input.trim();
-    if (!text || loading || (done && !editing)) return;
+    if (!text || loading || done) return;
     setInput("");
     setPreparing(field === "wants_whatsapp");
     sendTurn(text);
   }
 
   function handleConfirmColors() {
-    if (loading || (done && !editing)) return;
+    if (loading || done) return;
     sendTurn(`${color1}, ${color2}`);
-  }
-
-  function handleEditClick() {
-    if (loading || publishedUrl) return;
-    sendTurn("__EDIT__");
   }
 
   async function handlePublish() {
@@ -168,7 +161,7 @@ export default function ChatPage() {
               )}
             </div>
 
-            {!done || editing ? (
+            {!done ? (
               <>
                 {field === "colors" && (
                   <div className="color-picker-row">
@@ -250,11 +243,6 @@ export default function ChatPage() {
                   >
                     Falar no WhatsApp
                   </a>
-                )}
-                {!publishedUrl && (
-                  <button className="btn btn-ghost-chat" onClick={handleEditClick} disabled={loading}>
-                    Editar
-                  </button>
                 )}
                 {!publishedUrl ? (
                   <button className="btn btn-primary" onClick={handlePublish} disabled={publishing}>
