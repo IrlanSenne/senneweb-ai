@@ -202,8 +202,8 @@ CTA_BAND_BR = {
 VALUE_TILES = {
     "health": [("calendar", "Marcação fácil", "Telefone, WhatsApp ou online"),
                ("heart", "Atendimento próximo", "Ouvimos cada paciente"),
-               ("shield", "Higiene rigorosa", "A sua segurança primeiro"),
-               ("smile", "Foco no sorriso", "Prevenção e tratamento")],
+               ("shield", "Higiene e confidencialidade", "A sua segurança primeiro"),
+               ("smile", "Foco no seu bem-estar", "Prevenção e acompanhamento")],
     "food": [("clock", "A qualquer hora", "A sua pausa do dia"),
              ("heart", "Feito com carinho", "Cada detalhe conta"),
              ("star", "Qualidade", "Ingredientes selecionados"),
@@ -233,8 +233,8 @@ VALUE_TILES = {
 VALUE_TILES_BR = {
     "health": [("calendar", "Agendamento fácil", "Telefone, WhatsApp ou online"),
                ("heart", "Atendimento próximo", "Ouvimos cada paciente"),
-               ("shield", "Higiene rigorosa", "Sua segurança em primeiro lugar"),
-               ("smile", "Foco no sorriso", "Prevenção e tratamento")],
+               ("shield", "Higiene e confidencialidade", "Sua segurança em primeiro lugar"),
+               ("smile", "Foco no seu bem-estar", "Prevenção e acompanhamento")],
     "food": [("clock", "A qualquer hora", "Sua pausa do dia"),
              ("heart", "Feito com carinho", "Cada detalhe conta"),
              ("star", "Qualidade", "Ingredientes selecionados"),
@@ -267,7 +267,7 @@ WHY_US = {
         ("heart", "Atendimento próximo", "Ouvimos as suas preocupações e explicamos cada passo, sem pressas."),
         ("shield", "Higiene e segurança", "Levamos a esterilização e a sua segurança muito a sério."),
         ("calendar", "Marcação simples", "Agende a sua consulta por telefone, WhatsApp ou online."),
-        ("smile", "Foco no seu sorriso", "Da prevenção ao tratamento, cuidamos da sua saúde oral."),
+        ("smile", "Foco no seu bem-estar", "Da prevenção ao acompanhamento, cuidamos da sua saúde."),
         ("clock", "Horários que lhe dão jeito", "Encontramos um horário que se adapta ao seu dia."),
         ("chat", "Explicamos tudo", "Sem linguagem complicada — fica a perceber cada opção.")]),
     "food": ("Porque nos vai querer visitar", [
@@ -319,7 +319,7 @@ WHY_US_BR = {
         ("heart", "Atendimento próximo", "Ouvimos suas preocupações e explicamos cada passo, sem pressa."),
         ("shield", "Higiene e segurança", "Levamos a esterilização e sua segurança muito a sério."),
         ("calendar", "Agendamento simples", "Marque sua consulta por telefone, WhatsApp ou online."),
-        ("smile", "Foco no seu sorriso", "Da prevenção ao tratamento, cuidamos da sua saúde bucal."),
+        ("smile", "Foco no seu bem-estar", "Da prevenção ao acompanhamento, cuidamos da sua saúde."),
         ("clock", "Horários que funcionam pra você", "Encontramos um horário que se encaixa no seu dia."),
         ("chat", "Explicamos tudo", "Sem linguagem complicada — você entende cada opção.")]),
     "food": ("Por que você vai querer nos visitar", [
@@ -372,7 +372,7 @@ STEPS = {
         ("Marque a consulta", "Escolha o horário que lhe der jeito."),
         ("Avaliação", "Ouvimos e observamos com atenção."),
         ("Plano de tratamento", "Explicamos as opções com clareza."),
-        ("Acompanhamento", "Cuidamos do seu sorriso ao longo do tempo.")]),
+        ("Acompanhamento", "Cuidamos da sua saúde ao longo do tempo.")]),
     "food": ("Como funciona", [
         ("Venha ou reserve", "Apareça ou reserve a sua mesa."),
         ("Escolha", "Descubra o que temos para si."),
@@ -410,7 +410,7 @@ STEPS_BR = {
         ("Marque sua consulta", "Escolha o horário que funciona melhor pra você."),
         ("Avaliação", "Ouvimos e observamos com atenção."),
         ("Plano de tratamento", "Explicamos as opções com clareza."),
-        ("Acompanhamento", "Cuidamos do seu sorriso ao longo do tempo.")]),
+        ("Acompanhamento", "Cuidamos da sua saúde ao longo do tempo.")]),
     "food": ("Como funciona", [
         ("Venha ou reserve", "Apareça ou reserve sua mesa."),
         ("Escolha", "Descubra o que temos pra você."),

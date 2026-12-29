@@ -4,6 +4,14 @@ The kit slugs are PLACEHOLDERS for now. Later they map to real Elementor
 Template Kits in templates/. Kit display names are client-facing (PT-PT by
 default; KITS_BR holds the PT-BR wording for market="br").
 """
+import unicodedata
+
+
+def _norm(text: str) -> str:
+    """Lowercase and strip accents, so 'psicólogo' matches 'psicolog' and a
+    client typing without accents still matches an accented keyword."""
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return text.lower()
 
 # niche -> kit (placeholder slugs, replace with real Elementor kits later)
 KITS = {
@@ -35,26 +43,26 @@ KITS_BR = {
 #   health: dentist, physio, massage therapist, aesthetics, psychology
 #   food: restaurant/café/bar + "menu" (digital/QR menu clients)
 NICHE_KEYWORDS = {
-    "legal": ["advo", "juríd", "jurid", "jurista", "direito", "solicitador",
-              "legal", "notári", "notari", "tribunal"],
-    "sports": ["personal trainer", "ginásio", "ginasio", "academia", "gym",
-               "fitness", "educação física", "educacao fisica", "treinador",
+    "legal": ["advo", "jurid", "jurista", "direito", "solicitador",
+              "legal", "notari", "tribunal"],
+    "sports": ["personal trainer", "ginasio", "academia", "gym",
+               "fitness", "educacao fisica", "treinador",
                "desporto", "esporte", "crossfit", "pilates", "yoga"],
-    "health": ["dentist", "clínic", "clinic", "saúde", "saude", "médic", "medic",
-               "fisio", "fisioterap", "massag", "terap", "estétic", "estetic",
-               "psico", "nutricion"],
-    "food": ["restaurante", "café", "cafe", "bar", "pizza", "padaria", "food",
+    "health": ["dentist", "clinic", "saude", "medic",
+               "fisio", "fisioterap", "massag", "massoterap", "terap", "estetic",
+               "psico", "psiquiatr", "nutricion"],
+    "food": ["restaurante", "cafe", "bar", "pizza", "padaria", "food",
              "cozinha", "catering", "gelat", "pastelar", "lanchonete", "menu"],
     "ecommerce": ["loja", "shop", "venda", "e-commerce", "ecommerce", "produto",
-                  "comércio", "comercio", "store"],
-    "services": ["serviço", "servico", "portef", "portfólio", "portfolio",
+                  "comercio", "store"],
+    "services": ["servico", "portef", "portfolio",
                  "arquitet", "design", "consult", "freelance", "profiss"],
 }
 
 
 def choose_kit(business_type: str, market: str = "pt") -> dict:
     """Pick the best kit for a business type. Falls back to 'generic'."""
-    text = (business_type or "").lower()
+    text = _norm(business_type or "")
     kits = KITS_BR if market == "br" else KITS
     for niche, words in NICHE_KEYWORDS.items():
         if any(word in text for word in words):

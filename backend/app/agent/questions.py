@@ -188,7 +188,7 @@ def resolve_edit_target(answer: str, menu_labels: list[str]) -> str:
 
 # Niche-tailored examples shown in the "services" question label.
 SERVICE_EXAMPLES = {
-    "health": "ex: implantes, limpezas, branqueamento, fisioterapia, massagens",
+    "health": "ex: consultas, fisioterapia, massagem terapêutica, apoio psicológico",
     "food": "ex: menu do dia, eventos, take-away",
     "ecommerce": "ex: roupa, acessórios, envios para casa",
     "legal": "ex: direito criminal, tributário, direito de família",
@@ -198,7 +198,7 @@ SERVICE_EXAMPLES = {
 }
 
 SERVICE_EXAMPLES_BR = {
-    "health": "ex: implantes, limpezas, clareamento, fisioterapia, massagens",
+    "health": "ex: consultas, fisioterapia, massoterapia, acompanhamento psicológico",
     "food": "ex: prato do dia, eventos, delivery",
     "ecommerce": "ex: roupas, acessórios, entrega em casa",
     "legal": "ex: direito criminal, tributário, direito de família",
