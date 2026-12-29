@@ -399,6 +399,7 @@ export default function ChatPage() {
                     {copy.waButton}
                   </a>
                 )}
+                {/* Publish button disabled for now — keep only WhatsApp + preview.
                 {!publishedUrl ? (
                   <button className="btn btn-primary" onClick={handlePublish} disabled={publishing}>
                     {publishing ? copy.publishing : copy.publish}
@@ -411,6 +412,7 @@ export default function ChatPage() {
                     <p className="edit-note">{copy.publishedNote}</p>
                   </>
                 )}
+                */}
               </div>
             )}
           </div>
