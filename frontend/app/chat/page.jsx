@@ -84,9 +84,16 @@ export default function ChatPage() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, loading]);
 
-  async function sendTurn(text) {
+  // Render's free tier sleeps the backend after inactivity; the first request
+  // after that can take 30-50s to wake it up and sometimes fails outright
+  // before it's ready. Retry a few times with backoff instead of leaving the
+  // first-time visitor stuck on a bare "failed to fetch".
+  const WAKE_RETRY_DELAYS_MS = [4000, 10000, 18000];
+
+  async function sendTurn(text, attempt = 0) {
     setLoading(true);
     setError(null);
+    const isFirstCall = !threadRef.current;
     try {
       const res = await fetch(`${API}/chat`, {
         method: "POST",
@@ -110,9 +117,14 @@ export default function ChatPage() {
         setDone(true);
         setPreviewUrl(data.preview_url);
       }
+      setLoading(false);
+      setPreparing(false);
     } catch (e) {
+      if (isFirstCall && attempt < WAKE_RETRY_DELAYS_MS.length) {
+        setTimeout(() => sendTurn(text, attempt + 1), WAKE_RETRY_DELAYS_MS[attempt]);
+        return; // keep "loading" on — still trying, not a final failure yet
+      }
       setError(e.message);
-    } finally {
       setLoading(false);
       setPreparing(false);
     }

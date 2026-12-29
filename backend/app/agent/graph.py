@@ -86,34 +86,38 @@ def capture(state: InterviewState) -> dict:
             "edit_next": "ask_edit_value",
         }
 
+    market = state.get("market", "pt")
+
     if state.get("edit_target"):
         target = state["edit_target"]
         if target.startswith("page:"):
             return {"edit_feedback": last, "edit_next": "apply_edit"}
         brief = dict(state["brief"])
-        brief[target] = Q.capture_answer(target, last, state.get("pending_options") or [])
+        brief[target] = Q.capture_answer(target, last, state.get("pending_options") or [], market)
         return {"brief": brief, "pending_field": None, "edit_next": "apply_edit"}
 
     # Stray message once the preview is ready and no edit is in progress (the
     # normal UI can't produce this — it hides the free-text input — but an
     # unexpected extra request shouldn't echo the client's own text back).
     if state.get("preview_path"):
-        return {
-            "messages": [AIMessage(content='Para editar alguma coisa, usa o botão "Editar". 👆')],
-            "edit_next": "noop",
-        }
+        stray = (
+            'Para editar algo, use o botão "Editar". 👆'
+            if market == "br"
+            else 'Para editar alguma coisa, usa o botão "Editar". 👆'
+        )
+        return {"messages": [AIMessage(content=stray)], "edit_next": "noop"}
 
     # Normal interview capture.
     brief = dict(state.get("brief") or empty_brief())
     field = state.get("pending_field")
     if field:  # nothing to capture on the very first turn
-        brief[field] = Q.capture_answer(field, last, state.get("pending_options") or [])
+        brief[field] = Q.capture_answer(field, last, state.get("pending_options") or [], market)
     return {"brief": brief, "pending_field": None, "pending_options": [], "edit_next": None}
 
 
 def ask(state: InterviewState) -> dict:
     field = first_missing(state["brief"])
-    spec = Q.QUESTIONS[field]
+    spec = Q.questions_for(state.get("market", "pt"))[field]
     lines = [spec["intro"]]
     for i, option in enumerate(spec["options"], 1):
         lines.append(f"{i}) {option}")
@@ -151,25 +155,42 @@ def build_preview(state: InterviewState) -> dict:
     if state.get("preview_path"):
         return {}
     b, kit, content = state["brief"], state["template"], state["content"]
+    market = state.get("market", "pt")
     path = P.build(b, kit, content)
 
     summary = (
-        "Perfeito, tenho tudo o que preciso! ✅\n"
-        f"• Negócio: {b['business_type']}\n"
-        f"• Nome: {b['name']}\n"
-        f"• Serviços: {', '.join(b['services'])}\n"
-        f"• Cores: {', '.join(b['colors'])}\n"
-        f"• Páginas: {', '.join(b['pages'])}\n"
-        f"🎨 Modelo: *{kit['name']}*\n"
-        f"✍️ Conteúdo criado para {len(content)} páginas.\n"
-        f"🔗 A tua pré-visualização está pronta aqui em baixo 👇"
+        (
+            "Perfeito, tenho tudo o que eu precisava! ✅\n"
+            f"• Negócio: {b['business_type']}\n"
+            f"• Nome: {b['name']}\n"
+            f"• Serviços: {', '.join(b['services'])}\n"
+            f"• Cores: {', '.join(b['colors'])}\n"
+            f"• Páginas: {', '.join(b['pages'])}\n"
+            f"🎨 Modelo: *{kit['name']}*\n"
+            f"✍️ Conteúdo criado para {len(content)} páginas.\n"
+            f"🔗 Sua pré-visualização está pronta aqui embaixo 👇"
+        )
+        if market == "br"
+        else (
+            "Perfeito, tenho tudo o que preciso! ✅\n"
+            f"• Negócio: {b['business_type']}\n"
+            f"• Nome: {b['name']}\n"
+            f"• Serviços: {', '.join(b['services'])}\n"
+            f"• Cores: {', '.join(b['colors'])}\n"
+            f"• Páginas: {', '.join(b['pages'])}\n"
+            f"🎨 Modelo: *{kit['name']}*\n"
+            f"✍️ Conteúdo criado para {len(content)} páginas.\n"
+            f"🔗 A tua pré-visualização está pronta aqui em baixo 👇"
+        )
     )
     return {"preview_path": str(path), "messages": [AIMessage(content=summary)]}
 
 
 def offer_edit_menu(state: InterviewState) -> dict:
-    labels = list(state["brief"].get("pages") or []) + Q.EDIT_MENU_EXTRAS
-    lines = ["O que gostarias de mudar? 🛠️"]
+    market = state.get("market", "pt")
+    labels = list(state["brief"].get("pages") or []) + Q.edit_menu_extras_for(market)
+    header = "O que você gostaria de mudar? 🛠️" if market == "br" else "O que gostarias de mudar? 🛠️"
+    lines = [header]
     lines += [f"{i}) {label}" for i, label in enumerate(labels, 1)]
     return {
         "messages": [AIMessage(content="\n".join(lines))],
@@ -180,12 +201,17 @@ def offer_edit_menu(state: InterviewState) -> dict:
 
 def ask_edit_value(state: InterviewState) -> dict:
     target = state["edit_target"]
+    market = state.get("market", "pt")
     if target.startswith("page:"):
         page = target[len("page:"):]
-        lines = [f'O que gostarias de mudar na página "{page}"? Escreve livremente.']
+        lines = (
+            [f'O que você gostaria de mudar na página "{page}"? Escreva livremente.']
+            if market == "br"
+            else [f'O que gostarias de mudar na página "{page}"? Escreve livremente.']
+        )
         options: list[str] = []
     else:
-        spec = Q.QUESTIONS[target]
+        spec = Q.questions_for(market)[target]
         lines = [spec["intro"]]
         lines += [f"{i}) {o}" for i, o in enumerate(spec["options"], 1)]
         hint = spec["free_hint"]
@@ -217,7 +243,11 @@ def apply_edit(state: InterviewState) -> dict:
     # else: colors/phone/email/wants_whatsapp feed the template directly, no LLM re-run needed
 
     path = P.build(brief, kit, content)
-    summary = "Feito, atualizei isso! 🔁\n🔗 A tua pré-visualização está atualizada aqui em baixo 👇"
+    summary = (
+        "Pronto, atualizei isso! 🔁\n🔗 Sua pré-visualização está atualizada aqui embaixo 👇"
+        if market == "br"
+        else "Feito, atualizei isso! 🔁\n🔗 A tua pré-visualização está atualizada aqui em baixo 👇"
+    )
     return {
         "content": content,
         "preview_path": str(path),

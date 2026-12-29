@@ -5,7 +5,9 @@ extracting a structured brief from free chat — they hallucinate pages, miss
 fields and drift language. So the CODE owns the flow and the capture; the LLM is
 saved for where it is genuinely good (content generation, later phases).
 
-All question text is client-facing, so it is written in Portuguese (PT-PT).
+All question text is client-facing. The base dict (QUESTIONS) is PT-PT; a
+PT-BR variant (QUESTIONS_BR) exists for market="br" and is picked up by
+questions_for(market) below — see DEFAULT_PAGES_BR / EDIT_MENU_EXTRAS_BR too.
 """
 import re
 
@@ -68,14 +70,89 @@ QUESTIONS: dict[str, dict] = {
     },
 }
 
+QUESTIONS_BR: dict[str, dict] = {
+    "business_type": {
+        "intro": "Para começarmos, que tipo de negócio você tem?",
+        "options": [
+            "Restaurante / Café",
+            "Clínica / Dentista / Saúde",
+            "Loja virtual",
+            "Portfólio / Serviços profissionais",
+        ],
+        "free_hint": "ou escreva o seu caso",
+    },
+    "name": {
+        "intro": "Qual é o nome do negócio ou marca?",
+        "options": [],
+        "free_hint": "",
+    },
+    "services": {
+        "intro": "Que tipos de serviços você oferece?",
+        "options": [],
+        "free_hint": "ex: serviço A, serviço B, serviço C",
+    },
+    "colors": {
+        "intro": "Que cores você prefere para o site? 🎨",
+        "options": [
+            "Azul e branco (limpo, confiável)",
+            "Verde e bege (natural, saudável)",
+            "Preto e dourado (elegante, premium)",
+        ],
+        "free_hint": "ou escreva as cores que você quer (ex: azul, cinza e vermelho)",
+    },
+    "pages": {
+        "intro": "Que páginas você quer no site?",
+        "options": ["As de sempre: Início, Serviços, Sobre, Contato"],
+        "free_hint": "ou escreva a lista de páginas que prefere",
+    },
+    "has_content": {
+        "intro": "Você já tem logotipo e textos, ou a gente cria tudo pra você?",
+        "options": ["Já tenho logotipo e textos", "Criem tudo pra mim"],
+        "free_hint": "",
+    },
+    "phone": {
+        "intro": "Qual o telefone de contato? (aparece no rodapé do site)",
+        "options": [],
+        "free_hint": "ex: +55 11 91234-5678",
+    },
+    "email": {
+        "intro": "Tem email de contato? (opcional)",
+        "options": [],
+        "free_hint": "escreva o email, ou 'não tenho'",
+    },
+    "wants_whatsapp": {
+        "intro": "Quer um botão de WhatsApp no site?",
+        "options": ["Sim", "Não"],
+        "free_hint": "",
+    },
+}
+
+
+def questions_for(market: str) -> dict[str, dict]:
+    return QUESTIONS_BR if market == "br" else QUESTIONS
+
+
 # Maps a chosen color option (1-based) to concrete colors.
 COLOR_PALETTES = {1: ["azul", "branco"], 2: ["verde", "bege"], 3: ["preto", "dourado"]}
 DEFAULT_PAGES = ["Início", "Serviços", "Sobre", "Contacto"]
+DEFAULT_PAGES_BR = ["Início", "Serviços", "Sobre", "Contato"]
+
+
+def default_pages_for(market: str) -> list[str]:
+    return DEFAULT_PAGES_BR if market == "br" else DEFAULT_PAGES
+
 
 # Post-interview edit menu: fixed extra targets (besides the client's own
 # pages) and how their labels map to a brief field. "Serviços" as a page
 # name maps here too (see resolve_edit_target) instead of to "page:Serviços".
 EDIT_MENU_EXTRAS = ["Cores", "Telefone", "Email", "Botão de WhatsApp"]
+EDIT_MENU_EXTRAS_BR = ["Cores", "Telefone", "Email", "Botão de WhatsApp"]
+
+
+def edit_menu_extras_for(market: str) -> list[str]:
+    return EDIT_MENU_EXTRAS_BR if market == "br" else EDIT_MENU_EXTRAS
+
+
 _EDIT_EXTRA_FIELDS = {
     "cores": "colors",
     "telefone": "phone",
@@ -136,10 +213,11 @@ def parse_list(answer: str) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
-def capture_answer(field: str, answer: str, options: list[str]):
+def capture_answer(field: str, answer: str, options: list[str], market: str = "pt"):
     """Map the client's reply to the value stored in the brief — deterministic."""
     answer = answer.strip()
     choice = parse_choice(answer, options)
+    default_pages = default_pages_for(market)
 
     if field == "business_type":
         return options[choice - 1] if choice else answer
@@ -153,11 +231,11 @@ def capture_answer(field: str, answer: str, options: list[str]):
         return parse_list(answer)
     if field == "pages":
         if choice == 1:
-            return DEFAULT_PAGES
+            return default_pages
         low = answer.lower()
         # The client may accept the default in words ("as habituais", "sim"...).
         if any(w in low for w in ["habitua", "normais", "básic", "basic", "essas", "sim", "de sempre"]):
-            return DEFAULT_PAGES
+            return default_pages
         return parse_list(answer)
     if field == "has_content":
         if choice == 1:
