@@ -116,15 +116,16 @@ def capture(state: InterviewState) -> dict:
 
 
 def ask(state: InterviewState) -> dict:
+    market = state.get("market", "pt")
     field = first_missing(state["brief"])
-    spec = Q.questions_for(state.get("market", "pt"))[field]
+    spec = Q.questions_for(market)[field]
     lines = [spec["intro"]]
     for i, option in enumerate(spec["options"], 1):
         lines.append(f"{i}) {option}")
     hint = spec["free_hint"]
     if field == "services":  # tailor the examples to the business niche
-        niche = T.choose_kit(state["brief"].get("business_type") or "")["niche"]
-        hint = Q.SERVICE_EXAMPLES.get(niche, hint)
+        niche = T.choose_kit(state["brief"].get("business_type") or "", market)["niche"]
+        hint = Q.service_examples_for(market).get(niche, hint)
     if hint:
         lines.append(f"({hint})")
     return {
@@ -137,7 +138,7 @@ def ask(state: InterviewState) -> dict:
 def choose_template(state: InterviewState) -> dict:
     # Deterministic and silent: just record the kit. The summary is sent by
     # generate_content, so the client sees one clean message.
-    kit = T.choose_kit(state["brief"]["business_type"])
+    kit = T.choose_kit(state["brief"]["business_type"], state.get("market", "pt"))
     return {"template": kit}
 
 
@@ -216,8 +217,8 @@ def ask_edit_value(state: InterviewState) -> dict:
         lines += [f"{i}) {o}" for i, o in enumerate(spec["options"], 1)]
         hint = spec["free_hint"]
         if target == "services":  # tailor the examples to the business niche, like ask()
-            niche = T.choose_kit(state["brief"].get("business_type") or "")["niche"]
-            hint = Q.SERVICE_EXAMPLES.get(niche, hint)
+            niche = T.choose_kit(state["brief"].get("business_type") or "", market)["niche"]
+            hint = Q.service_examples_for(market).get(niche, hint)
         if hint:
             lines.append(f"({hint})")
         options = spec["options"]

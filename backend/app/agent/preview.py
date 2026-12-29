@@ -125,6 +125,7 @@ NICHE_ICON = {
     "ecommerce": '<path d="M6 8h12l1 12H5z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
     "services": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/>',
     "legal": '<path d="M12 3v17M7.5 20h9M5 8h14"/><path d="M5 8l-2.3 4.6a2.7 2.7 0 0 0 5.4 0z"/><path d="M19 8l-2.3 4.6a2.7 2.7 0 0 0 5.4 0z"/>',
+    "sports": '<circle cx="6.5" cy="6.5" r="3.5"/><circle cx="17.5" cy="17.5" r="3.5"/><path d="M9 9l6 6"/>',
     "generic": '<path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/>',
 }
 
@@ -151,6 +152,8 @@ HERO = {
                  "A {name} trata de tudo por si, com profissionalismo e confiança.", "Pedir orçamento"),
     "legal": ("Defendemos os seus <span class='hl'>direitos</span>.",
               "Aconselhamento jurídico claro e de confiança, na {name}.", "Marcar reunião"),
+    "sports": ("Supere os seus <span class='hl'>limites</span>.",
+               "Treino, acompanhamento e motivação, na {name}.", "Marcar aula experimental"),
     "generic": ("Bem-vindo à <span class='hl'>{name}</span>.",
                 "Profissionalismo e dedicação em cada detalhe.", "Fale connosco"),
 }
@@ -166,6 +169,8 @@ HERO_BR = {
                  "A {name} cuida de tudo pra você, com profissionalismo e confiança.", "Pedir orçamento"),
     "legal": ("Defendemos os seus <span class='hl'>direitos</span>.",
               "Assessoria jurídica clara e de confiança, na {name}.", "Marcar reunião"),
+    "sports": ("Supere seus <span class='hl'>limites</span>.",
+               "Treino, acompanhamento e motivação, na {name}.", "Marcar aula experimental"),
     "generic": ("Bem-vindo à <span class='hl'>{name}</span>.",
                 "Profissionalismo e dedicação em cada detalhe.", "Fale conosco"),
 }
@@ -178,6 +183,7 @@ CTA_BAND = {
     "ecommerce": "Descubra tudo o que temos para si.",
     "services": "Vamos começar? Fale connosco hoje.",
     "legal": "Precisa de aconselhamento? Fale connosco.",
+    "sports": "Pronto para começar? Marque o seu treino.",
     "generic": "Vamos conversar sobre o que precisa.",
 }
 
@@ -187,6 +193,7 @@ CTA_BAND_BR = {
     "ecommerce": "Descubra tudo o que temos pra você.",
     "services": "Vamos começar? Fale conosco hoje.",
     "legal": "Precisa de assessoria? Fale conosco.",
+    "sports": "Pronto pra começar? Marque seu treino.",
     "generic": "Vamos conversar sobre o que você precisa.",
 }
 
@@ -213,6 +220,10 @@ VALUE_TILES = {
               ("shield", "Confidencialidade", "O seu caso em segurança"),
               ("chat", "Linguagem clara", "Sem juridiquês"),
               ("check", "Acompanhamento", "Do início ao fim")],
+    "sports": [("calendar", "Horários flexíveis", "Treina quando lhe der jeito"),
+               ("heart", "Acompanhamento próximo", "Atenção a cada evolução"),
+               ("star", "Treinadores certificados", "Experiência comprovada"),
+               ("bolt", "Resultados reais", "Planos à sua medida")],
     "generic": [("calendar", "Fácil de contactar", "Quando precisar"),
                 ("shield", "Confiança", "Trabalho sério"),
                 ("bolt", "Resposta rápida", "Sem esperas"),
@@ -240,6 +251,10 @@ VALUE_TILES_BR = {
               ("shield", "Confidencialidade", "Seu caso em segurança"),
               ("chat", "Linguagem clara", "Sem juridiquês"),
               ("check", "Acompanhamento", "Do início ao fim")],
+    "sports": [("calendar", "Horários flexíveis", "Treine quando for melhor pra você"),
+               ("heart", "Acompanhamento próximo", "Atenção a cada evolução"),
+               ("star", "Treinadores certificados", "Experiência comprovada"),
+               ("bolt", "Resultados reais", "Planos sob medida")],
     "generic": [("calendar", "Fácil de contatar", "Quando você precisar"),
                 ("shield", "Confiança", "Trabalho sério"),
                 ("bolt", "Resposta rápida", "Sem demora"),
@@ -283,6 +298,13 @@ WHY_US = {
         ("check", "Acompanhamento próximo", "Estamos consigo do início à resolução."),
         ("star", "Rigor e profissionalismo", "Defendemos os seus interesses com seriedade."),
         ("heart", "Atenção ao seu caso", "Cada situação é única e tratada como tal.")]),
+    "sports": ("Treino feito para si", [
+        ("heart", "Acompanhamento próximo", "Seguimos a sua evolução passo a passo."),
+        ("star", "Treinadores certificados", "Experiência e formação comprovadas."),
+        ("calendar", "Horários flexíveis", "Encaixe o treino na sua rotina."),
+        ("bolt", "Resultados reais", "Planos ajustados aos seus objetivos."),
+        ("shield", "Ambiente motivador", "Um espaço onde se sente bem-vindo."),
+        ("chat", "Avaliação inicial", "Começamos por perceber o que precisa.")]),
     "generic": ("Porque somos a escolha certa", [
         ("heart", "Atendimento próximo", "Tratamos cada cliente como único."),
         ("shield", "Confiança", "Um trabalho sério, do início ao fim."),
@@ -328,6 +350,13 @@ WHY_US_BR = {
         ("check", "Acompanhamento próximo", "Estamos com você do início à resolução."),
         ("star", "Rigor e profissionalismo", "Defendemos seus interesses com seriedade."),
         ("heart", "Atenção ao seu caso", "Cada situação é única e tratada como tal.")]),
+    "sports": ("Treino feito pra você", [
+        ("heart", "Acompanhamento próximo", "Seguimos sua evolução passo a passo."),
+        ("star", "Treinadores certificados", "Experiência e formação comprovadas."),
+        ("calendar", "Horários flexíveis", "Encaixe o treino na sua rotina."),
+        ("bolt", "Resultados reais", "Planos ajustados aos seus objetivos."),
+        ("shield", "Ambiente motivador", "Um espaço onde você se sente bem-vindo."),
+        ("chat", "Avaliação inicial", "Começamos entendendo o que você precisa.")]),
     "generic": ("Por que somos a escolha certa", [
         ("heart", "Atendimento próximo", "Tratamos cada cliente como único."),
         ("shield", "Confiança", "Um trabalho sério, do início ao fim."),
@@ -364,6 +393,11 @@ STEPS = {
         ("Análise do caso", "Avaliamos as suas opções."),
         ("Estratégia", "Definimos o melhor caminho, consigo."),
         ("Resolução", "Acompanhamos até ao fim.")]),
+    "sports": ("Como começar", [
+        ("Avaliação inicial", "Percebemos o seu objetivo e condição física."),
+        ("Plano de treino", "Montamos um plano à sua medida."),
+        ("Primeiras sessões", "Começa a treinar com acompanhamento."),
+        ("Evolução contínua", "Ajustamos o plano ao longo do tempo.")]),
     "generic": ("Como funciona", [
         ("Fale connosco", "Diga-nos o que precisa."),
         ("Proposta", "Apresentamos a melhor solução."),
@@ -397,6 +431,11 @@ STEPS_BR = {
         ("Análise do caso", "Avaliamos suas opções."),
         ("Estratégia", "Definimos o melhor caminho, com você."),
         ("Resolução", "Acompanhamos até o fim.")]),
+    "sports": ("Como começar", [
+        ("Avaliação inicial", "Entendemos seu objetivo e condição física."),
+        ("Plano de treino", "Montamos um plano sob medida pra você."),
+        ("Primeiras sessões", "Você começa a treinar com acompanhamento."),
+        ("Evolução contínua", "Ajustamos o plano ao longo do tempo.")]),
     "generic": ("Como funciona", [
         ("Fale conosco", "Diga pra gente o que você precisa."),
         ("Proposta", "Apresentamos a melhor solução."),

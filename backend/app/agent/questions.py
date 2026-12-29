@@ -18,7 +18,9 @@ QUESTIONS: dict[str, dict] = {
         "intro": "Para começarmos, que tipo de negócio tem?",
         "options": [
             "Restaurante / Café",
-            "Clínica / Dentista / Saúde",
+            "Saúde / Clínica / Fisioterapia",
+            "Advocacia / Direito",
+            "Desporto / Ginásio / Personal Trainer",
             "Loja online",
             "Portefólio / Serviços profissionais",
         ],
@@ -74,8 +76,10 @@ QUESTIONS_BR: dict[str, dict] = {
     "business_type": {
         "intro": "Para começarmos, que tipo de negócio você tem?",
         "options": [
-            "Restaurante / Café",
-            "Clínica / Dentista / Saúde",
+            "Restaurante / Lanchonete",
+            "Saúde / Clínica / Fisioterapia",
+            "Advocacia / Direito",
+            "Esportes / Academia / Personal Trainer",
             "Loja virtual",
             "Portfólio / Serviços profissionais",
         ],
@@ -184,13 +188,28 @@ def resolve_edit_target(answer: str, menu_labels: list[str]) -> str:
 
 # Niche-tailored examples shown in the "services" question label.
 SERVICE_EXAMPLES = {
-    "health": "ex: implantes, limpezas, branqueamento",
+    "health": "ex: implantes, limpezas, branqueamento, fisioterapia, massagens",
     "food": "ex: menu do dia, eventos, take-away",
     "ecommerce": "ex: roupa, acessórios, envios para casa",
     "legal": "ex: direito criminal, tributário, direito de família",
+    "sports": "ex: personal training, aulas de grupo, avaliação física",
     "services": "ex: consultoria, projetos, manutenção",
     "generic": "ex: serviço A, serviço B, serviço C",
 }
+
+SERVICE_EXAMPLES_BR = {
+    "health": "ex: implantes, limpezas, clareamento, fisioterapia, massagens",
+    "food": "ex: prato do dia, eventos, delivery",
+    "ecommerce": "ex: roupas, acessórios, entrega em casa",
+    "legal": "ex: direito criminal, tributário, direito de família",
+    "sports": "ex: personal training, aulas em grupo, avaliação física",
+    "services": "ex: consultoria, projetos, manutenção",
+    "generic": "ex: serviço A, serviço B, serviço C",
+}
+
+
+def service_examples_for(market: str) -> dict:
+    return SERVICE_EXAMPLES_BR if market == "br" else SERVICE_EXAMPLES
 
 
 def parse_choice(answer: str, options: list[str]) -> int | None:
