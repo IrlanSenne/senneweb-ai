@@ -908,7 +908,7 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
         contact_label = "Ligar" if is_br else "Contactar"
         actions += f'<a class="cbtn" href="tel:{esc(phone_digits)}">{_icon("phone", 20)} {contact_label}</a>'
     if email:
-        actions += f'<a class="cbtn ghost" href="mailto:{esc(email)}">{_icon("mail", 20)} Enviar email</a>'
+        actions += f'<a class="cbtn ghost" href="mailto:{esc(email)}">{_icon("mail", 20)} Email</a>'
     contact_block = (
         f'<section id="{_slug(cn)}" class="block soft"><div class="wrap">'
         f'<div class="head"><span class="eyebrow">{esc(cn)}</span><h2>{c_title}</h2><p>{c_sub}</p></div>'
