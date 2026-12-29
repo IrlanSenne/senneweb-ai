@@ -104,7 +104,7 @@ def build_preview(state: InterviewState) -> dict:
         f"• Páginas: {', '.join(b['pages'])}\n"
         f"🎨 Modelo: *{kit['name']}*\n"
         f"✍️ Conteúdo criado para {len(content)} páginas.\n"
-        f"🔗 Pré-visualização: file://{path}"
+        f"🔗 A tua pré-visualização está pronta aqui em baixo 👇"
     )
     return {"preview_path": str(path), "messages": [AIMessage(content=summary)]}
 

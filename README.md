@@ -37,39 +37,67 @@ Client (chat)
 ### Interview graph (current)
 
 ```
-START → capture → (brief complete?) ──yes──→ choose_template → END
+START → capture → (brief complete?) ──yes──→ choose_template → generate_content → build_preview → END
                         └────────────no────→ ask → END
 ```
 
 - `capture` — maps the client's reply into the right `brief` field (deterministic).
 - `ask` — asks about the next missing field (fixed options + free text).
 - `choose_template` — picks the Elementor kit from the business niche.
-- next: `generate_content` — the LLM writes each page from the `brief`.
+- `generate_content` — the LLM writes each page from the `brief`.
+- `build_preview` — renders the final, self-contained HTML preview.
 
 ## Tech stack
 
 - **Backend:** Python, FastAPI, LangGraph, LangChain
 - **LLM:** Ollama (dev) / Claude API (prod)
-- **Frontend:** Next.js *(planned)*
-- **Hosting target:** WordPress Multisite + Elementor
+- **Frontend:** Next.js, deployed on Vercel
+- **Hosting target:** WordPress (Hostinger Premium) via the REST API
 
-## Running the backend (dev)
+## Running it locally
 
-Requires [uv](https://docs.astral.sh/uv/) and a local [Ollama](https://ollama.com/) model.
+Backend (requires [uv](https://docs.astral.sh/uv/) and a local [Ollama](https://ollama.com/) model):
 
 ```bash
 cd backend
 uv sync
-uv run python chat_cli.py    # try the interview in the terminal
+uv run uvicorn app.main:app --reload   # HTTP API on :8000
+uv run python chat_cli.py              # or: try the interview in the terminal
 ```
 
 Copy `.env.example` to `.env` to switch models or point to the Claude API.
+
+Frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev   # chat UI on :3000/chat, talking to the local backend on :8000
+```
+
+## Deploying
+
+- **Backend → Render.** Connect this repo as a Blueprint (`render.yaml` at the
+  root); it builds `backend/` as a Python web service. Set
+  `LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `WP_BASE_URL`, `WP_USER` and
+  `WP_APP_PASSWORD` in the Render dashboard (never committed).
+- **Frontend → Vercel.** Import this repo with `frontend/` as the project
+  root. Set `NEXT_PUBLIC_API_URL` to the Render service's URL.
+
+## API
+
+| Route | Method | What it does |
+| --- | --- | --- |
+| `/health` | GET | Liveness check for Render |
+| `/chat` | POST | One interview turn. `thread_id: null` starts a new conversation |
+| `/previews/{file}` | GET | The generated preview HTML, served statically |
+| `/publish` | POST | Publishes the thread's preview to WordPress as a public page |
 
 ## Project layout
 
 ```
 backend/     FastAPI + LangGraph (the agent)
-frontend/    Next.js chat UI (planned)
+frontend/    Next.js chat UI (Vercel)
 templates/   Elementor Template Kits per niche
 docs/        notes and decisions
 ```
@@ -78,6 +106,9 @@ docs/        notes and decisions
 
 - [x] Interview graph with structured `brief`
 - [x] Deterministic template selection by niche
-- [ ] `generate_content` — LLM-written page content
-- [ ] WordPress preview build
+- [x] `generate_content` — LLM-written page content
+- [x] HTML preview build
+- [x] FastAPI HTTP API (`/chat`, `/publish`) + Next.js chat UI
+- [x] WordPress publishing via REST API
+- [ ] Deploy backend to Render / frontend to Vercel
 - [ ] Payment + automated publishing

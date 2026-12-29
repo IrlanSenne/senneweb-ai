@@ -6,7 +6,7 @@ export default function Home() {
           <div className="brand">
             <span className="mark">S</span>SenneWeb AI
           </div>
-          <a className="btn btn-primary" href="#comecar">
+          <a className="btn btn-primary" href="/chat">
             Começar
           </a>
         </div>
@@ -22,22 +22,9 @@ export default function Home() {
             Responda a algumas perguntas ao nosso assistente, veja uma
             pré-visualização real do seu site e publique quando aprovar.
           </p>
-          <a className="btn btn-primary" href="#comecar">
+          <a className="btn btn-primary" href="/chat">
             Criar o meu site
           </a>
-        </div>
-      </section>
-
-      <section id="comecar" style={{ padding: "1rem 0 4rem" }}>
-        <div className="wrap">
-          <div className="soon">
-            <h2>Assistente em construção 🚧</h2>
-            <p>
-              Aqui vai entrar o chat com o agente (backend FastAPI + LangGraph) e
-              a pré-visualização ao vivo do site. É por aqui que vamos trabalhar a
-              partir de amanhã.
-            </p>
-          </div>
         </div>
       </section>
 

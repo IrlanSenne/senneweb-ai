@@ -1,0 +1,33 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Connect this repo on Render ("New +" -> "Blueprint") and it reads this file.
+#
+# After the first deploy, set these in the Render dashboard (Environment tab),
+# they are secrets and must NOT be committed:
+#   LLM_PROVIDER=anthropic
+#   ANTHROPIC_API_KEY=<your own key, not the Pro plan>
+#   ANTHROPIC_MODEL=claude-sonnet-5-6
+#   WP_BASE_URL=https://senneweb.online
+#   WP_USER=claude
+#   WP_APP_PASSWORD=<WordPress application password>
+services:
+  - type: web
+    name: senneweb-ai-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install .
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: LLM_PROVIDER
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        sync: false
+      - key: WP_BASE_URL
+        sync: false
+      - key: WP_USER
+        sync: false
+      - key: WP_APP_PASSWORD
+        sync: false
