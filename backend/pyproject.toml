@@ -11,6 +11,8 @@ dependencies = [
     "langchain-ollama>=0.2",
     "langchain-anthropic>=0.3",
     "langsmith>=0.18",
+    "langgraph-checkpoint-postgres>=3.3",
+    "psycopg[binary,pool]>=3.3",
     "pydantic-settings>=2.5",
     "requests>=2.32",
 ]

@@ -11,6 +11,7 @@
 #   WP_APP_PASSWORD=<WordPress application password>
 #   LANGSMITH_API_KEY=<from smith.langchain.com> (optional, enables tracing)
 #   LANGSMITH_ENDPOINT=https://aws.api.smith.langchain.com (this workspace's region)
+#   DATABASE_URL=<Postgres connection string, e.g. from Neon> (persists conversations)
 services:
   - type: web
     name: senneweb-ai-backend
@@ -36,4 +37,6 @@ services:
       - key: LANGSMITH_API_KEY
         sync: false
       - key: LANGSMITH_ENDPOINT
+        sync: false
+      - key: DATABASE_URL
         sync: false

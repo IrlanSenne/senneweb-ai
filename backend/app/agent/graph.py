@@ -26,6 +26,7 @@ from app.agent import preview as P
 from app.agent import questions as Q
 from app.agent import templates as T
 from app.agent.brief import empty_brief, first_missing, is_complete
+from app.config import settings
 
 
 class InterviewState(TypedDict):
@@ -130,4 +131,24 @@ def build_graph():
     g.add_edge("build_preview", END)
 
     # Checkpointer keeps state (messages + brief) between invokes per thread_id.
-    return g.compile(checkpointer=MemorySaver())
+    return g.compile(checkpointer=_make_checkpointer())
+
+
+def _make_checkpointer():
+    """Postgres in production (survives a Render free-tier idle spin-down or a
+    redeploy); plain in-memory for local dev when there's no DATABASE_URL."""
+    if not settings.database_url:
+        return MemorySaver()
+
+    from psycopg.rows import dict_row
+    from psycopg_pool import ConnectionPool
+    from langgraph.checkpoint.postgres import PostgresSaver
+
+    pool = ConnectionPool(
+        conninfo=settings.database_url,
+        max_size=5,
+        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+    )
+    saver = PostgresSaver(pool)
+    saver.setup()  # idempotent: creates/migrates the checkpoint tables if needed
+    return saver

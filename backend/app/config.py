@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     wp_user: str = ""           # WP username
     wp_app_password: str = ""   # WP application password (regenerate; keep in .env)
 
+    # Conversation checkpoint storage. Empty = in-memory (lost on every restart,
+    # fine for local dev); set to a Postgres URL in production so an interview
+    # survives a Render free-tier idle spin-down.
+    database_url: str = ""
+
     # LangSmith (optional tracing/cost observability for the LangGraph agent).
     # This workspace lives on the AWS-hosted region, not LangSmith's default
     # endpoint — without LANGSMITH_ENDPOINT every API call 403s.
