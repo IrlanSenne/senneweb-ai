@@ -19,7 +19,12 @@ def show(state: dict) -> None:
     print("\nAgente:", state["messages"][-1].content)
     brief = state.get("brief")
     if brief is not None:
-        print("  · brief:", brief, "\n")
+        print("  · brief:", brief)
+    content = state.get("content")
+    if content:
+        import json
+        print("  · content:\n", json.dumps(content, ensure_ascii=False, indent=2))
+    print()
 
 
 # First move: let the agent open the conversation.

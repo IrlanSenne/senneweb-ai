@@ -9,11 +9,13 @@ KITS = {
     "health": {"slug": "health-clinic", "name": "Clínica & Saúde"},
     "food": {"slug": "restaurant", "name": "Restaurante & Café"},
     "ecommerce": {"slug": "online-shop", "name": "Loja Online"},
+    "legal": {"slug": "law-firm", "name": "Advocacia & Jurídico"},
     "services": {"slug": "pro-services", "name": "Serviços & Portefólio"},
     "generic": {"slug": "generic-business", "name": "Negócio"},
 }
 
-# Keywords found in the business_type text -> niche. First match wins.
+# Keywords found in the business_type text -> niche. First match wins, so more
+# specific niches (legal) come before the broad 'services'.
 NICHE_KEYWORDS = {
     "health": ["dentist", "clínic", "clinic", "saúde", "saude", "médic", "medic",
                "fisio", "terap", "estétic", "estetic", "psico"],
@@ -21,8 +23,10 @@ NICHE_KEYWORDS = {
              "cozinha", "catering", "gelat", "pastelar"],
     "ecommerce": ["loja", "shop", "venda", "e-commerce", "ecommerce", "produto",
                   "comércio", "comercio", "store"],
+    "legal": ["advo", "juríd", "jurid", "jurista", "direito", "solicitador",
+              "legal", "notári", "notari", "tribunal"],
     "services": ["serviço", "servico", "portef", "portfólio", "portfolio",
-                 "advogad", "arquitet", "design", "consult", "freelance", "profiss"],
+                 "arquitet", "design", "consult", "freelance", "profiss"],
 }
 
 

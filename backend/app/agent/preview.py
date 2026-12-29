@@ -1,0 +1,719 @@
+"""build_preview: turn the brief + content into a real, professional landing page.
+
+Deterministic renderer (no LLM, no cost): a self-contained, responsive landing
+page styled from the brand colors — header, hero, stats, services, benefits, a
+CTA band and a contact section. Later this is swapped for a WordPress/Elementor
+build without touching the graph. Client-facing text is Portuguese; code English.
+"""
+import colorsys
+import html
+import re
+import unicodedata
+from pathlib import Path
+
+from app.agent import images as IMG
+
+PREVIEW_DIR = Path(__file__).resolve().parents[2] / "previews"
+
+# Portuguese color names -> hex. Unknown names are ignored.
+COLOR_HEX = {
+    "azul": "#1e5fa8", "branco": "#ffffff", "preto": "#141414",
+    "cinza": "#64748b", "cinzento": "#64748b", "vermelho": "#d92d20",
+    "verde": "#2e8b57", "bege": "#cbb890", "dourado": "#c9a227",
+    "rosa": "#e3568f", "creme": "#efe6d4", "amarelo": "#f2c21b",
+    "laranja": "#e8792b", "roxo": "#6b3fa0", "castanho": "#7a4b2b",
+    "turquesa": "#1aa6a6", "navy": "#17365d",
+}
+
+
+# ---- color helpers ---------------------------------------------------------
+def _rgb(h: str):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _hex(r, g, b):
+    return "#%02x%02x%02x" % (max(0, min(255, int(r))), max(0, min(255, int(g))), max(0, min(255, int(b))))
+
+
+def _mix(c1: str, c2: str, t: float) -> str:
+    a, b = _rgb(c1), _rgb(c2)
+    return _hex(*(a[i] + (b[i] - a[i]) * t for i in range(3)))
+
+
+def _darken(c: str, t: float) -> str:
+    return _mix(c, "#000000", t)
+
+
+def _lighten(c: str, t: float) -> str:
+    return _mix(c, "#ffffff", t)
+
+
+def _readable(bg: str) -> str:
+    r, g, b = _rgb(bg)
+    return "#12151b" if (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 else "#ffffff"
+
+
+def _pick_accent(primary: str) -> str:
+    """Curated, high-contrast accent when the brand has only one strong color."""
+    r, g, b = (x / 255 for x in _rgb(primary))
+    hue = colorsys.rgb_to_hls(r, g, b)[0] * 360
+    if 20 <= hue <= 70:          # yellow / gold / orange primary -> deep navy
+        return "#17365d"
+    if hue <= 18 or hue >= 330:  # red / pink primary -> teal
+        return "#14b8a6"
+    return "#f5a524"             # cool/green primary -> premium amber/gold
+
+
+def _palette(colors: list[str]) -> dict:
+    known = [COLOR_HEX[c.lower().strip()] for c in colors if c.lower().strip() in COLOR_HEX]
+    non_white = [c for c in known if c.lower() != "#ffffff"]
+    primary = non_white[0] if non_white else "#1e5fa8"
+    rest = [c for c in non_white if c != primary]
+    # accent = the most vivid remaining brand color, else a curated pop color
+    accent = max(rest, key=lambda c: colorsys.rgb_to_hls(*(x / 255 for x in _rgb(c)))[2]) if rest else _pick_accent(primary)
+    return {
+        "primary": primary,
+        "primary_d": _darken(primary, 0.32),
+        "primary_soft": _lighten(primary, 0.9),
+        "accent": accent,
+        "accent_ink": _readable(accent),
+    }
+
+
+# ---- text helpers ----------------------------------------------------------
+def _norm(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return text.lower().strip()
+
+
+def _slug(text: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", _norm(text))
+    return s.strip("-") or "sec"
+
+
+def _find(content: dict, *keys: str):
+    """Return (name, page) for the first page whose name contains any key."""
+    for name, page in content.items():
+        n = _norm(name)
+        if any(k in n for k in keys):
+            return name, page
+    return None
+
+
+def _initials(name: str) -> str:
+    """Monogram for the auto logo: up to 2 initials from the business name."""
+    words = [w for w in re.split(r"\s+", name.strip()) if w]
+    letters = "".join(w[0] for w in words[:2]).upper()
+    return letters or name[:2].upper()
+
+
+# Large niche icons (stroke) for the hero visual.
+NICHE_ICON = {
+    "health": '<path d="M7 3c-2 0-3 1.6-3 4 0 3 1 5 1.5 8 .3 2 .5 4 1.5 4s1.3-2 1.7-3.5c.3-1.2.6-2 1.3-2s1 .8 1.3 2C12.7 20 13 22 14 22s1.2-2 1.5-4c.5-3 1.5-5 1.5-8 0-2.4-1-4-3-4-1.2 0-1.8.6-3 .6S8.2 3 7 3z"/>',
+    "food": '<path d="M4 8h13v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9h2a2 2 0 0 1 0 5h-2"/><path d="M8 2v2M11 2v2M14 2v2"/>',
+    "ecommerce": '<path d="M6 8h12l1 12H5z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+    "services": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/>',
+    "legal": '<path d="M12 3v17M7.5 20h9M5 8h14"/><path d="M5 8l-2.3 4.6a2.7 2.7 0 0 0 5.4 0z"/><path d="M19 8l-2.3 4.6a2.7 2.7 0 0 0 5.4 0z"/>',
+    "generic": '<path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/>',
+}
+
+
+def _niche_svg(niche: str, size: int = 22, color: str = "currentColor") -> str:
+    """The niche icon as a clean line-icon — used for the logo mark and cards."""
+    path = NICHE_ICON.get(niche, NICHE_ICON["generic"])
+    return (
+        f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
+        f'stroke="{color}" stroke-width="1.8" stroke-linecap="round" '
+        f'stroke-linejoin="round">{path}</svg>'
+    )
+
+# Catchy, landing-style hero copy per niche. {name} is the business name.
+# These are generic marketing lines — they state NO invented facts.
+HERO = {
+    "health": ("A sua <span class='hl'>saúde</span> em primeiro lugar.",
+               "Cuidados modernos e um atendimento próximo, na {name}.", "Marcar consulta"),
+    "food": ("Sabor que o faz <span class='hl'>voltar</span>.",
+             "Na {name}, cada detalhe é pensado para si. Venha conhecer.", "Ver o espaço"),
+    "ecommerce": ("As suas compras, à distância de um <span class='hl'>clique</span>.",
+                  "Descubra tudo o que a {name} tem para si, com entrega em casa.", "Ver produtos"),
+    "services": ("Soluções à <span class='hl'>medida</span> do que precisa.",
+                 "A {name} trata de tudo por si, com profissionalismo e confiança.", "Pedir orçamento"),
+    "legal": ("Defendemos os seus <span class='hl'>direitos</span>.",
+              "Aconselhamento jurídico claro e de confiança, na {name}.", "Marcar reunião"),
+    "generic": ("Bem-vindo à <span class='hl'>{name}</span>.",
+                "Profissionalismo e dedicação em cada detalhe.", "Fale connosco"),
+}
+
+
+# Closing CTA band headline per niche (natural, not awkward).
+CTA_BAND = {
+    "health": "Cuide de si hoje — marque a sua consulta.",
+    "food": "Venha provar. Esperamos por si.",
+    "ecommerce": "Descubra tudo o que temos para si.",
+    "services": "Vamos começar? Fale connosco hoje.",
+    "legal": "Precisa de aconselhamento? Fale connosco.",
+    "generic": "Vamos conversar sobre o que precisa.",
+}
+
+
+# Value band = 4 (icon, title, subtitle) tiles. Generic, niche-true, no facts.
+VALUE_TILES = {
+    "health": [("calendar", "Marcação fácil", "Telefone, WhatsApp ou online"),
+               ("heart", "Atendimento próximo", "Ouvimos cada paciente"),
+               ("shield", "Higiene rigorosa", "A sua segurança primeiro"),
+               ("smile", "Foco no sorriso", "Prevenção e tratamento")],
+    "food": [("clock", "A qualquer hora", "A sua pausa do dia"),
+             ("heart", "Feito com carinho", "Cada detalhe conta"),
+             ("star", "Qualidade", "Ingredientes selecionados"),
+             ("chat", "Atendimento simpático", "Sinta-se em casa")],
+    "ecommerce": [("mobile", "Compra fácil", "A partir do telemóvel"),
+                  ("shield", "Pagamento seguro", "Com toda a confiança"),
+                  ("bolt", "Entrega rápida", "Receba em casa"),
+                  ("chat", "Apoio ao cliente", "Estamos cá para ajudar")],
+    "services": [("calendar", "Marcação simples", "Quando lhe der jeito"),
+                 ("shield", "Profissionalismo", "Trabalho de confiança"),
+                 ("bolt", "Resposta rápida", "Sem o deixar à espera"),
+                 ("chat", "Orçamento claro", "Sem surpresas")],
+    "legal": [("calendar", "Reunião rápida", "Presencial ou online"),
+              ("shield", "Confidencialidade", "O seu caso em segurança"),
+              ("chat", "Linguagem clara", "Sem juridiquês"),
+              ("check", "Acompanhamento", "Do início ao fim")],
+    "generic": [("calendar", "Fácil de contactar", "Quando precisar"),
+                ("shield", "Confiança", "Trabalho sério"),
+                ("bolt", "Resposta rápida", "Sem esperas"),
+                ("heart", "Atendimento próximo", "Pensado em si")],
+}
+
+# "Why us" feature grid per niche: a title + (icon, title, text) items.
+WHY_US = {
+    "health": ("Um cuidado que faz a diferença", [
+        ("heart", "Atendimento próximo", "Ouvimos as suas preocupações e explicamos cada passo, sem pressas."),
+        ("shield", "Higiene e segurança", "Levamos a esterilização e a sua segurança muito a sério."),
+        ("calendar", "Marcação simples", "Agende a sua consulta por telefone, WhatsApp ou online."),
+        ("smile", "Foco no seu sorriso", "Da prevenção ao tratamento, cuidamos da sua saúde oral."),
+        ("clock", "Horários que lhe dão jeito", "Encontramos um horário que se adapta ao seu dia."),
+        ("chat", "Explicamos tudo", "Sem linguagem complicada — fica a perceber cada opção.")]),
+    "food": ("Porque nos vai querer visitar", [
+        ("heart", "Feito com carinho", "Cada prato é preparado com cuidado e dedicação."),
+        ("star", "Ingredientes de qualidade", "Escolhemos bem o que serve a sua mesa."),
+        ("clock", "A sua pausa perfeita", "Um espaço para abrandar a qualquer hora do dia."),
+        ("chat", "Atendimento caloroso", "Sinta-se sempre bem-vindo e em casa."),
+        ("smile", "Ambiente acolhedor", "Pensado para momentos bem passados."),
+        ("pin", "Fácil de encontrar", "Venha ter connosco — esperamos por si.")]),
+    "ecommerce": ("Comprar aqui é simples e seguro", [
+        ("mobile", "Compra em qualquer lado", "A loja acompanha-o no telemóvel."),
+        ("shield", "Pagamento protegido", "Os seus dados ficam seguros."),
+        ("bolt", "Entrega rápida", "Receba as suas compras em casa."),
+        ("chat", "Apoio quando precisa", "Estamos cá para qualquer dúvida."),
+        ("star", "Produtos escolhidos a dedo", "Selecionamos o que vale a pena."),
+        ("heart", "Feito a pensar em si", "Uma experiência de compra sem complicações.")]),
+    "services": ("Trabalho em que pode confiar", [
+        ("shield", "Profissionalismo", "Fazemos o trabalho bem feito, à primeira."),
+        ("calendar", "Marcação simples", "Agende quando lhe for mais conveniente."),
+        ("bolt", "Resposta rápida", "Não o deixamos à espera."),
+        ("chat", "Orçamento claro", "Sabe sempre o que vai pagar, sem surpresas."),
+        ("heart", "Atendimento próximo", "Tratamos de tudo com atenção ao detalhe."),
+        ("star", "Qualidade garantida", "Comprometemo-nos com o resultado.")]),
+    "legal": ("Apoio jurídico em que pode confiar", [
+        ("shield", "Confidencialidade total", "O seu caso tratado com total discrição."),
+        ("chat", "Sem juridiquês", "Explicamos cada passo em linguagem simples."),
+        ("calendar", "Disponibilidade", "Reuniões presenciais ou online, quando precisar."),
+        ("check", "Acompanhamento próximo", "Estamos consigo do início à resolução."),
+        ("star", "Rigor e profissionalismo", "Defendemos os seus interesses com seriedade."),
+        ("heart", "Atenção ao seu caso", "Cada situação é única e tratada como tal.")]),
+    "generic": ("Porque somos a escolha certa", [
+        ("heart", "Atendimento próximo", "Tratamos cada cliente como único."),
+        ("shield", "Confiança", "Um trabalho sério, do início ao fim."),
+        ("bolt", "Resposta rápida", "Estamos cá quando precisa."),
+        ("star", "Qualidade", "Comprometidos com o melhor resultado."),
+        ("calendar", "Fácil de contactar", "A um telefonema de distância."),
+        ("chat", "Comunicação clara", "Explicamos tudo sem complicar.")]),
+}
+
+# Process steps per niche: title + (step title, text) list.
+STEPS = {
+    "health": ("A sua visita, passo a passo", [
+        ("Marque a consulta", "Escolha o horário que lhe der jeito."),
+        ("Avaliação", "Ouvimos e observamos com atenção."),
+        ("Plano de tratamento", "Explicamos as opções com clareza."),
+        ("Acompanhamento", "Cuidamos do seu sorriso ao longo do tempo.")]),
+    "food": ("Como funciona", [
+        ("Venha ou reserve", "Apareça ou reserve a sua mesa."),
+        ("Escolha", "Descubra o que temos para si."),
+        ("Saboreie", "Deixe-se ficar e aproveite."),
+        ("Volte sempre", "Esperamos por si da próxima vez.")]),
+    "ecommerce": ("Comprar é rápido", [
+        ("Explore", "Veja tudo o que temos para si."),
+        ("Adicione ao carrinho", "Escolha o que mais gosta."),
+        ("Pague em segurança", "Vários métodos à escolha."),
+        ("Receba em casa", "Entregamos onde quiser.")]),
+    "services": ("Como trabalhamos", [
+        ("Fale connosco", "Conte-nos o que precisa."),
+        ("Orçamento", "Apresentamos uma proposta clara."),
+        ("Mãos à obra", "Tratamos de tudo por si."),
+        ("Resultado", "Entregamos com qualidade.")]),
+    "legal": ("Como podemos ajudar", [
+        ("Marque uma reunião", "Conte-nos a sua situação."),
+        ("Análise do caso", "Avaliamos as suas opções."),
+        ("Estratégia", "Definimos o melhor caminho, consigo."),
+        ("Resolução", "Acompanhamos até ao fim.")]),
+    "generic": ("Como funciona", [
+        ("Fale connosco", "Diga-nos o que precisa."),
+        ("Proposta", "Apresentamos a melhor solução."),
+        ("Execução", "Tratamos de tudo por si."),
+        ("Resultado", "Entregamos com qualidade.")]),
+}
+
+
+def hero_copy(niche: str, name: str) -> tuple[str, str, str]:
+    title, sub, cta = HERO.get(niche, HERO["generic"])
+    return title.format(name=name), sub.format(name=name), cta
+
+
+def _hero_art(pal: dict, niche: str) -> str:
+    """A brand-colored SVG hero visual featuring an icon for the business niche."""
+    p, pd, acc = pal["primary"], pal["primary_d"], pal["accent"]
+    icon = NICHE_ICON.get(niche, NICHE_ICON["generic"])
+    return (
+        '<svg viewBox="0 0 520 440" xmlns="http://www.w3.org/2000/svg">'
+        f'<defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1">'
+        f'<stop offset="0" stop-color="{p}"/><stop offset="1" stop-color="{pd}"/>'
+        "</linearGradient></defs>"
+        '<rect x="80" y="34" width="360" height="360" rx="32" fill="url(#hg)"/>'
+        '<circle cx="260" cy="180" r="108" fill="#ffffff" opacity=".12"/>'
+        '<circle cx="260" cy="180" r="76" fill="#ffffff" opacity=".10"/>'
+        f'<g transform="translate(188,108) scale(6)" fill="none" stroke="#ffffff" '
+        f'stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">{icon}</g>'
+        '<g transform="translate(24,66)">'
+        '<rect width="200" height="66" rx="16" fill="#ffffff" stroke="#edf0f4"/>'
+        f'<circle cx="36" cy="33" r="17" fill="{acc}" opacity=".16"/>'
+        f'<path d="M30 33l4 4 8-8" fill="none" stroke="{acc}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<rect x="62" y="22" width="112" height="9" rx="4.5" fill="#1f2430"/>'
+        '<rect x="62" y="39" width="82" height="8" rx="4" fill="#c7cdd6"/></g>'
+        '<g transform="translate(296,326)">'
+        '<rect width="200" height="66" rx="16" fill="#ffffff" stroke="#edf0f4"/>'
+        f'<circle cx="36" cy="33" r="17" fill="{p}" opacity=".16"/>'
+        f'<circle cx="36" cy="33" r="6" fill="{p}"/>'
+        '<rect x="62" y="22" width="112" height="9" rx="4.5" fill="#1f2430"/>'
+        '<rect x="62" y="39" width="72" height="8" rx="4" fill="#c7cdd6"/></g>'
+        "</svg>"
+    )
+
+
+# ---- inline SVG icons (stroke = currentColor) ------------------------------
+ICON = {
+    "star": '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17.8 6.8 19.2l1-5.8L3.5 9.2l5.9-.9z"/>',
+    "bolt": '<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
+    "shield": '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>',
+    "heart": '<path d="M12 20s-7-4.4-9.2-8.3C1.2 8.6 2.8 5.5 6 5.5c2 0 3.2 1.3 4 2.4.8-1.1 2-2.4 4-2.4 3.2 0 4.8 3.1 3.2 6.2C19 15.6 12 20 12 20z"/>',
+    "search": '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+    "mobile": '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+    "check": '<path d="M20 6L9 17l-5-5"/>',
+    "phone": '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.6A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.7a2 2 0 0 1-.5 2.1L8 11.5a16 16 0 0 0 6 6l1-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.5 2.7.6a2 2 0 0 1 1.7 2z"/>',
+    "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    "calendar": '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    "smile": '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.5M14.5 9h.5"/>',
+    "chat": '<path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/>',
+    "pin": '<path d="M12 22s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+    "spark": '<path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/>',
+}
+
+
+def _icon(name: str, size: int = 24) -> str:
+    body = ICON.get(name, ICON["star"])
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
+            f'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+            f'stroke-linejoin="round">{body}</svg>')
+
+
+WA_SVG = (
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">'
+    '<path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm0 2a8 8 0 1 1-4.1 '
+    '14.9l-.3-.2-2.6.7.7-2.5-.2-.3A8 8 0 0 1 12 4zm4.4 9.5c-.2-.1-1.3-.6-1.5-.7s-.3-.1-.5.1'
+    '-.6.7-.7.9-.3.1-.5 0a6.6 6.6 0 0 1-3.2-2.8c-.2-.4.2-.4.6-1.1.1-.2 0-.3 0-.5l-.7-1.6c'
+    '-.2-.4-.4-.4-.5-.4h-.5a1 1 0 0 0-.7.3A2.9 2.9 0 0 0 6.5 11a5 5 0 0 0 1 2.6 11.4 11.4 0 '
+    '0 0 4.4 3.9c2 .7 2 .5 2.4.5a2.4 2.4 0 0 0 1.6-1.1 2 2 0 0 0 .1-1.1c-.1-.1-.3-.2-.5-.3z"/></svg>'
+)
+
+
+FEATURES = [
+    ("search", "Pronto para o Google", "Otimizado para aparecer nas pesquisas."),
+    ("mobile", "Perfeito no telemóvel", "Impecável em qualquer ecrã."),
+    ("bolt", "Rápido", "Carrega num instante, sem esperas."),
+    ("shield", "Seguro (SSL)", "Ligação encriptada e de confiança."),
+    ("star", "Design exclusivo", "Um visual à medida da marca."),
+    ("heart", "Suporte humano", "Fala com pessoas, não com robôs."),
+]
+STATS = [
+    ("100%", "Design à sua medida"),
+    ("SEO", "Preparado para o Google"),
+    ("Mobile", "Perfeito em qualquer ecrã"),
+    ("SSL", "Ligação segura"),
+]
+SERVICE_ICONS = ["star", "bolt", "shield", "heart", "search", "mobile"]
+
+
+BIG_CSS = """
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Plus Jakarta Sans',system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,.brand{font-family:'Outfit','Plus Jakarta Sans',sans-serif;line-height:1.14;letter-spacing:-.02em;color:var(--heading)}
+a{color:inherit;text-decoration:none}
+img{max-width:100%}
+.wrap{max-width:72rem;margin:0 auto;padding:0 1.5rem}
+.hl{color:var(--accent)}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line);padding:.42rem .9rem;border-radius:999px;margin-bottom:1.2rem}
+.eyebrow::before{content:"";width:.45rem;height:.45rem;border-radius:50%;background:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:.5rem;font-weight:600;font-size:.98rem;padding:.9rem 1.6rem;border-radius:999px;transition:transform .15s ease,box-shadow .15s ease,background .15s ease;cursor:pointer;border:0}
+.btn-primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 14px 34px -12px var(--accent)}
+.btn-primary:hover{transform:translateY(-2px)}
+.btn-ghost{background:var(--ghost-bg);color:var(--heading);border:1px solid var(--ghost-bd)}
+.btn-ghost:hover{background:var(--ghost-bg-h)}
+
+header{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);background:var(--bg-blur);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:4.6rem}
+.brand{font-weight:800;font-size:1.25rem;color:#fff;display:flex;align-items:center;gap:.55rem}
+.brand .mark{background:linear-gradient(135deg,var(--accent),var(--accent-d));color:var(--accent-ink);border-radius:12px;width:2.3rem;height:2.3rem;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -8px var(--accent)}
+.nav-links{display:flex;gap:1.7rem;align-items:center}
+.nav-links a{font-size:.94rem;font-weight:500;color:var(--muted)}
+.nav-links a:hover{color:var(--heading)}
+@media(max-width:860px){.nav-links a:not(.btn){display:none}}
+
+.hero{position:relative;overflow:hidden;background:var(--bg)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(48rem 26rem at 80% -10%,var(--accent-glow),transparent 60%);pointer-events:none}
+.hero .wrap{position:relative;padding:5.5rem 1.5rem 5rem}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:3.5rem;align-items:center}
+.hero-text{max-width:36rem}
+.hero h1{font-size:clamp(2.3rem,5vw,3.6rem);font-weight:800;margin:0 0 1.1rem}
+.hero .lead{font-size:1.15rem;color:var(--muted);margin:0 0 2rem;max-width:34rem}
+.hero-cta{display:flex;gap:.9rem;flex-wrap:wrap}
+.hero-art img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:22px;border:1px solid var(--img-bd);box-shadow:0 44px 80px -30px rgba(0,0,0,.45)}
+.trust{margin-top:2rem;display:flex;gap:1.5rem;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.trust span{display:flex;align-items:center;gap:.45rem}
+.trust svg{color:var(--accent)}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr;text-align:center}.hero-text{max-width:none;margin:0 auto}.hero-cta,.trust{justify-content:center}.hero-art{display:none}}
+
+.vband{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.vband .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6rem;padding:2.3rem 0}
+.vtile{display:flex;gap:.85rem;align-items:center}
+.vtile .ic{flex:none;width:2.7rem;height:2.7rem;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line)}
+.vtile b{display:block;color:var(--heading);font-size:.98rem;font-family:'Outfit';font-weight:700}
+.vtile span{font-size:.83rem;color:var(--muted)}
+@media(max-width:860px){.vband .grid{grid-template-columns:repeat(2,1fr)}}
+
+section.block{padding:5.5rem 0;position:relative}
+section.soft{background:var(--bg2)}
+.head{text-align:center;max-width:44rem;margin:0 auto 3rem}
+.head h2{font-size:clamp(1.9rem,3.6vw,2.6rem);font-weight:800;margin-bottom:.7rem}
+.head p{color:var(--muted);font-size:1.06rem}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1.4rem}
+.card{position:relative;overflow:hidden;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:1.9rem;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-d));opacity:0;transition:opacity .18s ease}
+.card:hover{transform:translateY(-5px);border-color:var(--accent-line);background:var(--bg3)}
+.card:hover::before{opacity:1}
+section.soft .card{background:var(--bg3)}
+.card .num{font-family:'Outfit';font-weight:700;color:var(--accent);font-size:.85rem;letter-spacing:.12em}
+.card .ic{width:3rem;height:3rem;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);margin:.9rem 0 1.1rem}
+.card h3{font-size:1.18rem;margin-bottom:.5rem}
+.card p{color:var(--muted);font-size:.97rem}
+
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1.9rem}
+.feat .item{display:flex;gap:1rem;align-items:flex-start}
+.feat .ic{flex:none;width:2.8rem;height:2.8rem;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line)}
+.feat h3{font-size:1.08rem;margin-bottom:.25rem}
+.feat p{color:var(--muted);font-size:.95rem}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4rem}
+.step{background:var(--bg3);border:1px solid var(--line);border-radius:16px;padding:1.7rem}
+.step .n{width:2.5rem;height:2.5rem;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:'Outfit';font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:1rem}
+.step h3{font-size:1.05rem;margin-bottom:.3rem}
+.step p{color:var(--muted);font-size:.92rem}
+@media(max-width:860px){.steps{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.steps{grid-template-columns:1fr}}
+
+.about{max-width:46rem;margin:0 auto}
+.about .card{background:var(--bg2)}
+
+.ctaband{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--accent-d));text-align:center}
+.ctaband .wrap{padding:4.8rem 1.5rem}
+.ctaband h2{color:var(--accent-ink);font-size:clamp(1.9rem,3.6vw,2.5rem);margin-bottom:1.5rem;max-width:22ch;margin-inline:auto}
+.ctaband .btn{background:var(--accent-ink);color:var(--accent)}
+
+.contact-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.cbtn{display:inline-flex;align-items:center;gap:.6rem;font-weight:600;padding:.95rem 1.7rem;border-radius:999px;border:1px solid var(--line);background:var(--bg3);color:var(--heading);transition:transform .15s ease,border-color .15s ease}
+.cbtn:hover{transform:translateY(-2px);border-color:var(--accent-line)}
+.cbtn.wa-btn{background:#25d366;color:#fff;border:0}
+.cbtn.ghost{color:var(--accent);border-color:var(--accent-line)}
+
+footer{background:#0b1020;border-top:1px solid rgba(255,255,255,.09);color:#9db0cc;padding:3.5rem 0 2rem}
+footer .top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2rem;margin-bottom:2.2rem}
+footer .brand{color:#fff}
+footer .cols{display:flex;gap:3.5rem;flex-wrap:wrap}
+footer a{display:block;color:#9db0cc;font-size:.92rem;margin:.4rem 0}
+footer a:hover{color:#fff}
+footer .fine{border-top:1px solid rgba(255,255,255,.09);padding-top:1.5rem;font-size:.82rem;color:#5d6b85;text-align:center}
+footer .fcol h4{color:#fff;font-size:.95rem;margin-bottom:.7rem}
+footer .fcol a{display:flex;align-items:center;gap:.5rem}
+.badge{color:var(--accent)}
+.wa{position:fixed;right:1.2rem;bottom:1.2rem;z-index:50;display:inline-flex;align-items:center;gap:.5rem;background:#25d366;color:#fff;font-weight:600;padding:.85rem 1.2rem;border-radius:999px;box-shadow:0 16px 34px -10px rgba(37,211,102,.7);transition:transform .15s ease}
+.wa:hover{transform:translateY(-2px)}
+"""
+
+
+def _cards(sections: list[dict], niche: str = "generic") -> str:
+    out = []
+    icon = _niche_svg(niche, 22, "#fff")
+    for i, s in enumerate(sections):
+        out.append(
+            f'<div class="card"><div class="num">{i + 1:02d}</div>'
+            f'<div class="ic">{icon}</div>'
+            f'<h3>{html.escape(s["heading"])}</h3><p>{html.escape(s["body"])}</p></div>'
+        )
+    return '<div class="cards">' + "".join(out) + "</div>"
+
+
+# Two surface themes. The accent (client colour) is layered on top of either.
+THEMES = {
+    "dark": {
+        "bg": "#0b1020", "bg2": "#121a2e", "bg3": "#172138",
+        "blur": "rgba(11,16,32,.72)", "line": "rgba(255,255,255,.09)",
+        "ink": "#e9eef8", "muted": "#9db0cc", "heading": "#ffffff",
+        "ghost_bg": "rgba(255,255,255,.06)", "ghost_bgh": "rgba(255,255,255,.12)",
+        "ghost_bd": "rgba(255,255,255,.18)", "img_bd": "rgba(255,255,255,.12)",
+    },
+    "light": {
+        "bg": "#ffffff", "bg2": "#f5f7fb", "bg3": "#eef2f8",
+        "blur": "rgba(255,255,255,.8)", "line": "rgba(15,23,38,.1)",
+        "ink": "#39465a", "muted": "#5b6b84", "heading": "#0f1726",
+        "ghost_bg": "#eef2f8", "ghost_bgh": "#e3e9f2",
+        "ghost_bd": "rgba(15,23,38,.12)", "img_bd": "rgba(15,23,38,.08)",
+    },
+}
+
+_LIGHT_WORDS = {"claro", "clara", "claros", "pastel", "pastéis", "pasteis", "creme",
+                "bege", "beige", "marfim", "areia", "lavanda", "menta", "pêssego",
+                "pessego", "céu", "ceu", "light", "suave"}
+_DARK_WORDS = {"preto", "preta", "negro", "black", "escuro", "escura", "navy",
+               "grafite", "carvão", "carvao", "chumbo", "dark", "petróleo",
+               "petroleo", "noite"}
+
+
+def _pick_theme(colors: list[str]) -> str:
+    """Dark premium by default; light when the client picked soft/pastel colours."""
+    text = " ".join(_norm(c) for c in colors)
+    if any(w in text for w in _DARK_WORDS):
+        return "dark"
+    if any(w in text for w in _LIGHT_WORDS):
+        return "light"
+    return "dark"
+
+
+def render_html(brief: dict, kit: dict, content: dict) -> str:
+    esc = html.escape
+    pal = _palette(brief["colors"])
+    name = esc(brief["name"])
+    phone = (brief.get("phone") or "").strip()
+    email = (brief.get("email") or "").strip()
+    phone_digits = re.sub(r"\D", "", phone)
+    wants_wa = bool(brief.get("wants_whatsapp")) and bool(phone_digits)
+    niche = kit.get("niche", "generic")
+    logo_mark = _niche_svg(niche, 19, "#fff")
+    hero_img = IMG.hero_image_url(niche, brief["name"])
+    h_title, h_sub, h_cta = hero_copy(niche, name)
+
+    pages = list(content.items())
+    contact = _find(content, "contac", "contato")
+    services = _find(content, "servic") or (pages[1] if len(pages) > 1 else None)
+    about = _find(content, "sobre", "quem", "hist")
+    services_anchor = _slug(services[0]) if services else _slug(pages[-1][0])
+
+    # nav
+    nav_links = "".join(f'<a href="#{_slug(n)}">{esc(n)}</a>' for n, _ in pages)
+    last_cta = esc(pages[-1][1]["cta"])
+
+    def _head(eyebrow_text, title, sub=""):
+        sub_html = f"<p>{esc(sub)}</p>" if sub else ""
+        return f'<div class="head"><span class="eyebrow">{esc(eyebrow_text)}</span><h2>{title}</h2>{sub_html}</div>'
+
+    # value band (niche-generic, true, no invented facts)
+    value_tiles = "".join(
+        f'<div class="vtile"><div class="ic">{_icon(ic, 20)}</div>'
+        f'<div><b>{t}</b><span>{s}</span></div></div>'
+        for ic, t, s in VALUE_TILES.get(niche, VALUE_TILES["generic"])
+    )
+
+    # services / treatments (from the generated content)
+    services_sec = ""
+    if services:
+        sn, sp = services
+        services_sec = (
+            f'<section id="{_slug(sn)}" class="block"><div class="wrap">'
+            f'{_head(sn, esc(sp["title"]), sp.get("subtitle", ""))}'
+            f'{_cards(sp.get("sections", []), niche)}</div></section>'
+        )
+
+    # why-us feature grid (niche-generic)
+    why_title, why_items = WHY_US.get(niche, WHY_US["generic"])
+    why_feat = "".join(
+        f'<div class="item"><div class="ic">{_icon(ic, 22)}</div>'
+        f'<div><h3>{t}</h3><p>{d}</p></div></div>'
+        for ic, t, d in why_items
+    )
+    whyus_sec = (
+        f'<section class="block soft"><div class="wrap">'
+        f'{_head("Porquê nós", why_title)}<div class="feat">{why_feat}</div></div></section>'
+    )
+
+    # about (honest placeholder — client fills real story)
+    about_sec = ""
+    if about:
+        an, ap = about
+        body = ap["sections"][0]["body"] if ap.get("sections") else ap.get("subtitle", "")
+        about_sec = (
+            f'<section id="{_slug(an)}" class="block"><div class="wrap">'
+            f'{_head(an, esc(ap["title"]))}'
+            f'<div class="about"><div class="card"><p>{esc(body)}</p></div></div></div></section>'
+        )
+
+    # process steps (niche-generic)
+    steps_title, steps_list = STEPS.get(niche, STEPS["generic"])
+    steps_html = "".join(
+        f'<div class="step"><div class="n">{i + 1}</div><h3>{t}</h3><p>{d}</p></div>'
+        for i, (t, d) in enumerate(steps_list)
+    )
+    steps_sec = (
+        f'<section class="block soft"><div class="wrap">'
+        f'{_head("Como funciona", steps_title)}<div class="steps">{steps_html}</div></div></section>'
+    )
+
+    # hero trust chips = the client's real services (true, on-topic) — not our
+    # website-selling claims. Hidden when no services were given.
+    chips = (brief.get("services") or [])[:3]
+    trust_row = (
+        '<div class="trust">'
+        + "".join(f'<span>{_icon("check", 16)} {esc(c[:1].upper() + c[1:])}</span>' for c in chips)
+        + "</div>"
+        if chips else ""
+    )
+
+    # contact
+    if contact:
+        cn, cp = contact
+        c_title, c_sub = esc(cp["title"]), esc(cp["subtitle"])
+    else:
+        cn, c_title, c_sub = "Contacto", "Fale connosco", "Estamos aqui para ajudar."
+    # Contact actions only (no form) — WhatsApp / call / email, whichever exist.
+    actions = ""
+    if wants_wa and phone_digits:
+        actions += (
+            f'<a class="cbtn wa-btn" href="https://wa.me/{phone_digits}" '
+            f'target="_blank" rel="noopener">{WA_SVG} Falar no WhatsApp</a>'
+        )
+    if phone_digits:
+        actions += f'<a class="cbtn" href="tel:{esc(phone_digits)}">{_icon("phone", 20)} Ligar {esc(phone)}</a>'
+    if email:
+        actions += f'<a class="cbtn ghost" href="mailto:{esc(email)}">{_icon("mail", 20)} Enviar email</a>'
+    contact_block = (
+        f'<section id="{_slug(cn)}" class="block soft"><div class="wrap">'
+        f'<div class="head"><span class="eyebrow">{esc(cn)}</span><h2>{c_title}</h2><p>{c_sub}</p></div>'
+        f'<div class="contact-actions">{actions}</div>'
+        f'</div></section>'
+    )
+
+    # footer contacts (only what the client provided)
+    fc = []
+    if phone:
+        fc.append(f'<a href="tel:{esc(phone_digits)}">{_icon("phone", 16)} {esc(phone)}</a>')
+    if email:
+        fc.append(f'<a href="mailto:{esc(email)}">{_icon("mail", 16)} {esc(email)}</a>')
+    footer_contacts = "".join(fc) or '<span style="color:#5d6b85">Contactos a definir</span>'
+
+    # floating WhatsApp button (only if the client asked for one and gave a number)
+    wa_button = (
+        f'<a class="wa" href="https://wa.me/{phone_digits}" target="_blank" rel="noopener">{WA_SVG} WhatsApp</a>'
+        if wants_wa and phone_digits else ""
+    )
+
+    accent = pal["primary"]
+    r, g, b = _rgb(accent)
+    t = THEMES[_pick_theme(brief["colors"])]
+    css = (
+        f":root{{--bg:{t['bg']};--bg2:{t['bg2']};--bg3:{t['bg3']};"
+        f"--bg-blur:{t['blur']};--line:{t['line']};--ink:{t['ink']};--muted:{t['muted']};"
+        f"--heading:{t['heading']};--ghost-bg:{t['ghost_bg']};--ghost-bg-h:{t['ghost_bgh']};"
+        f"--ghost-bd:{t['ghost_bd']};--img-bd:{t['img_bd']};"
+        f"--accent:{accent};--accent-d:{pal['primary_d']};--accent-ink:{_readable(accent)};"
+        f"--accent-soft:rgba({r},{g},{b},.14);--accent-line:rgba({r},{g},{b},.32);"
+        f"--accent-glow:rgba({r},{g},{b},.22);}}"
+        + BIG_CSS
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{name} — pré-visualização</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>{css}</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="brand"><span class="mark">{logo_mark}</span>{name}</div>
+  <nav class="nav-links">{nav_links}<a href="#{_slug(pages[-1][0])}" class="btn btn-primary" style="color:var(--accent-ink)">{last_cta}</a></nav>
+</div></header>
+
+<section class="hero" id="{_slug(pages[0][0])}"><div class="wrap hero-grid">
+  <div class="hero-text">
+    <span class="eyebrow">{esc(brief["business_type"])}</span>
+    <h1>{h_title}</h1>
+    <p class="lead">{h_sub}</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#{_slug(pages[-1][0])}">{esc(h_cta)}</a>
+      <a class="btn btn-ghost" href="#{services_anchor}">Saber mais</a>
+    </div>
+    {trust_row}
+  </div>
+  <div class="hero-art"><img src="{hero_img}" alt="{esc(brief['business_type'])}" loading="lazy"></div>
+</div></section>
+
+<div class="vband"><div class="wrap"><div class="grid">{value_tiles}</div></div></div>
+
+{services_sec}
+{whyus_sec}
+{about_sec}
+{steps_sec}
+
+<section class="ctaband"><div class="wrap">
+  <h2>{CTA_BAND.get(niche, CTA_BAND["generic"])}</h2>
+  <a class="btn" href="#{_slug(pages[-1][0])}">{last_cta}</a>
+</div></section>
+
+{contact_block}
+
+<footer><div class="wrap">
+  <div class="top">
+    <div class="brand"><span class="mark">{logo_mark}</span>{name}</div>
+    <div class="cols">
+      <div class="fcol"><h4>Navegação</h4>{nav_links}</div>
+      <div class="fcol"><h4>Contacto</h4>{footer_contacts}</div>
+    </div>
+  </div>
+  <div class="fine">{name} · pré-visualização gerada por <span class="badge">senneweb-ai</span> · modelo {esc(kit["name"])}</div>
+</div></footer>
+{wa_button}
+</body>
+</html>"""
+
+
+def build(brief: dict, kit: dict, content: dict) -> Path:
+    """Render and write the preview HTML; return the file path."""
+    PREVIEW_DIR.mkdir(exist_ok=True)
+    path = PREVIEW_DIR / f"{_slug(brief['name'])}.html"
+    path.write_text(render_html(brief, kit, content), encoding="utf-8")
+    return path

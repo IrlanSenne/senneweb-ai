@@ -27,6 +27,11 @@ QUESTIONS: dict[str, dict] = {
         "options": [],
         "free_hint": "",
     },
+    "services": {
+        "intro": "Que tipos de serviços oferece?",
+        "options": [],
+        "free_hint": "ex: serviço A, serviço B, serviço C",
+    },
     "colors": {
         "intro": "Que cores prefere para o site? 🎨",
         "options": [
@@ -46,11 +51,35 @@ QUESTIONS: dict[str, dict] = {
         "options": ["Já tenho logótipo e textos", "Criem tudo por mim"],
         "free_hint": "",
     },
+    "phone": {
+        "intro": "Qual o telemóvel de contacto? (aparece no rodapé do site)",
+        "options": [],
+        "free_hint": "ex: +351 912 345 678",
+    },
+    "email": {
+        "intro": "Tem email de contacto? (opcional)",
+        "options": [],
+        "free_hint": "escreva o email, ou 'não tenho'",
+    },
+    "wants_whatsapp": {
+        "intro": "Quer um botão de WhatsApp no site?",
+        "options": ["Sim", "Não"],
+        "free_hint": "",
+    },
 }
 
 # Maps a chosen color option (1-based) to concrete colors.
 COLOR_PALETTES = {1: ["azul", "branco"], 2: ["verde", "bege"], 3: ["preto", "dourado"]}
 DEFAULT_PAGES = ["Início", "Serviços", "Sobre", "Contacto"]
+
+# Niche-tailored examples shown in the "services" question label.
+SERVICE_EXAMPLES = {
+    "health": "ex: implantes, limpezas, branqueamento",
+    "food": "ex: menu do dia, eventos, take-away",
+    "ecommerce": "ex: roupa, acessórios, envios para casa",
+    "services": "ex: consultoria, projetos, manutenção",
+    "generic": "ex: serviço A, serviço B, serviço C",
+}
 
 
 def parse_choice(answer: str, options: list[str]) -> int | None:
@@ -82,6 +111,8 @@ def capture_answer(field: str, answer: str, options: list[str]):
         return options[choice - 1] if choice else answer
     if field == "name":
         return answer
+    if field == "services":
+        return parse_list(answer)
     if field == "colors":
         if choice:
             return COLOR_PALETTES.get(choice, parse_list(answer))
@@ -101,4 +132,19 @@ def capture_answer(field: str, answer: str, options: list[str]):
             return False
         low = answer.lower()
         return not any(w in low for w in ["não", "nao", "criem", "cria", "crie", "façam", "facam"])
+    if field == "phone":
+        return answer
+    if field == "email":
+        # Only keep a real email; anything else means "no email".
+        match = re.search(r"\S+@\S+\.\S+", answer)
+        return match.group(0) if match else ""
+    if field == "wants_whatsapp":
+        if choice == 1:
+            return True
+        if choice == 2:
+            return False
+        low = answer.lower()
+        return any(w in low for w in ["sim", "quero", "claro", "yes", "ok"]) and not any(
+            w in low for w in ["não", "nao"]
+        )
     return answer

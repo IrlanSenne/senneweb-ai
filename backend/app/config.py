@@ -15,5 +15,10 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-haiku-5-5"
 
+    # WordPress (publishing via REST API + Application Password)
+    wp_base_url: str = ""       # e.g. https://senneweb.online
+    wp_user: str = ""           # WP username
+    wp_app_password: str = ""   # WP application password (regenerate; keep in .env)
+
 
 settings = Settings()
