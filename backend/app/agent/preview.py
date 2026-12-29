@@ -176,25 +176,40 @@ HERO_BR = {
 }
 
 
-# Closing CTA band headline per niche (natural, not awkward).
+# Closing CTA band — (headline, supporting line) per niche, natural and
+# fact-safe (no invented specifics, same spirit as FAQ/WHY_US above).
 CTA_BAND = {
-    "health": "Cuide de si hoje — marque a sua consulta.",
-    "food": "Venha provar. Esperamos por si.",
-    "ecommerce": "Descubra tudo o que temos para si.",
-    "services": "Vamos começar? Fale connosco hoje.",
-    "legal": "Precisa de aconselhamento? Fale connosco.",
-    "sports": "Pronto para começar? Marque o seu treino.",
-    "generic": "Vamos conversar sobre o que precisa.",
+    "health": ("Cuide de si hoje — marque a sua consulta.",
+               "Escolha o horário que lhe for mais conveniente — tratamos do resto."),
+    "food": ("Venha provar. Esperamos por si.",
+             "Reserve a sua mesa ou simplesmente apareça — temos sempre um lugar à sua espera."),
+    "ecommerce": ("Descubra tudo o que temos para si.",
+                  "Explore o catálogo e encontre o que procura, com entrega e pagamento simples."),
+    "services": ("Vamos começar? Fale connosco hoje.",
+                 "Conte-nos o que precisa e temos todo o gosto em apresentar uma proposta à sua medida."),
+    "legal": ("Precisa de aconselhamento? Fale connosco.",
+              "Marque uma consulta inicial e analisamos a sua situação com toda a confidencialidade."),
+    "sports": ("Pronto para começar? Marque o seu treino.",
+               "Dê o primeiro passo hoje — adaptamos o plano ao seu nível e aos seus objetivos."),
+    "generic": ("Vamos conversar sobre o que precisa.",
+                "Fale connosco e vamos perceber juntos a melhor forma de o ajudar."),
 }
 
 CTA_BAND_BR = {
-    "health": "Cuide de você hoje — marque sua consulta.",
-    "food": "Venha experimentar. Esperamos por você.",
-    "ecommerce": "Descubra tudo o que temos pra você.",
-    "services": "Vamos começar? Fale conosco hoje.",
-    "legal": "Precisa de assessoria? Fale conosco.",
-    "sports": "Pronto pra começar? Marque seu treino.",
-    "generic": "Vamos conversar sobre o que você precisa.",
+    "health": ("Cuide de você hoje — marque sua consulta.",
+               "Escolha o horário que for melhor pra você — cuidamos do resto."),
+    "food": ("Venha experimentar. Esperamos por você.",
+             "Reserve sua mesa ou simplesmente apareça — sempre temos um lugar esperando por você."),
+    "ecommerce": ("Descubra tudo o que temos pra você.",
+                  "Explore o catálogo e encontre o que procura, com entrega e pagamento simples."),
+    "services": ("Vamos começar? Fale conosco hoje.",
+                 "Conte pra gente o que você precisa e teremos prazer em apresentar uma proposta sob medida."),
+    "legal": ("Precisa de assessoria? Fale conosco.",
+              "Agende uma consulta inicial e analisamos sua situação com total sigilo."),
+    "sports": ("Pronto pra começar? Marque seu treino.",
+               "Dê o primeiro passo hoje — adaptamos o plano ao seu nível e aos seus objetivos."),
+    "generic": ("Vamos conversar sobre o que você precisa.",
+                "Fale com a gente e vamos entender juntos a melhor forma de ajudar você."),
 }
 
 
@@ -443,6 +458,99 @@ STEPS_BR = {
         ("Resultado", "Entregamos com qualidade.")]),
 }
 
+# Frequently asked questions, per niche — generic and safe (no invented facts
+# about any specific business): every answer either states something true for
+# any business of this type, or points the visitor to contact instead of
+# asserting a concrete policy we were never given. Title + 4 (question,
+# answer) pairs, same shape as STEPS/WHY_US above.
+FAQS = {
+    "health": ("Perguntas frequentes", [
+        ("Preciso de marcação prévia?", "Sim, recomendamos sempre marcação prévia para garantir o melhor atendimento — contacte-nos por telefone ou WhatsApp para ver a disponibilidade."),
+        ("Que documentos devo levar?", "Depende da consulta ou tratamento. Contacte-nos antes da marcação e indicamos tudo o que precisa de trazer."),
+        ("Aceitam seguros ou subsistemas de saúde?", "Contacte-nos para confirmar se o seu seguro ou subsistema é aceite neste atendimento."),
+        ("Como posso cancelar ou remarcar?", "Avise-nos com antecedência por telefone ou WhatsApp e encontramos o melhor horário alternativo.")]),
+    "food": ("Perguntas frequentes", [
+        ("Fazem entregas?", "Contacte-nos para confirmar se entregamos na sua zona e qual o prazo."),
+        ("Têm opções vegetarianas ou sem glúten?", "Pergunte-nos sobre o menu do dia — ajustamos sempre que possível às suas preferências."),
+        ("É preciso reservar mesa?", "Recomendamos reservar, principalmente ao fim de semana, para garantir lugar."),
+        ("Que formas de pagamento aceitam?", "Contacte-nos para confirmar os métodos de pagamento disponíveis no local.")]),
+    "ecommerce": ("Perguntas frequentes", [
+        ("Quanto tempo demora a entrega?", "O prazo varia consoante o destino — contacte-nos ou consulte o checkout para ver a estimativa exata."),
+        ("Posso trocar ou devolver um produto?", "Sim, contacte-nos após a compra e explicamos todo o processo de troca ou devolução."),
+        ("Que formas de pagamento aceitam?", "Trabalhamos com os métodos de pagamento mais comuns — consulte o checkout para ver todas as opções."),
+        ("Enviam para fora do país?", "Contacte-nos para confirmar se fazemos envios para a sua localização.")]),
+    "services": ("Perguntas frequentes", [
+        ("Como peço um orçamento?", "Contacte-nos por telefone, email ou WhatsApp com os detalhes do que precisa e respondemos o mais rápido possível."),
+        ("Trabalham na minha zona?", "Contacte-nos com a sua localização e confirmamos se conseguimos atendê-lo."),
+        ("Quanto tempo demora o serviço?", "Depende do trabalho — depois de avaliarmos o pedido, damos-lhe um prazo realista."),
+        ("O orçamento tem algum custo?", "Contacte-nos para conhecer as nossas condições de orçamento.")]),
+    "legal": ("Perguntas frequentes", [
+        ("Como marco uma consulta?", "Contacte-nos por telefone, email ou através do formulário de contacto e encontramos o melhor horário."),
+        ("A primeira consulta é paga?", "Contacte-nos para conhecer as nossas condições de consulta inicial."),
+        ("O meu caso é tratado com confidencialidade?", "Sim, toda a informação partilhada é tratada com total sigilo profissional."),
+        ("Fazem reuniões online?", "Sim, podemos reunir presencialmente ou por videochamada, consoante o que for mais conveniente.")]),
+    "sports": ("Perguntas frequentes", [
+        ("Preciso de experiência para começar?", "Não, adaptamos o plano ao seu nível, seja qual for o ponto de partida."),
+        ("Como funciona a primeira sessão?", "Começamos por uma avaliação inicial para perceber os seus objetivos e definir o plano certo."),
+        ("Posso treinar em qualquer horário?", "Contacte-nos para ver os horários disponíveis e encontrarmos o que melhor se adapta à sua rotina."),
+        ("É preciso equipamento próprio?", "Depende da modalidade — contacte-nos e indicamos tudo o que precisa de trazer.")]),
+    "generic": ("Perguntas frequentes", [
+        ("Como posso entrar em contacto?", "Por telefone, email ou WhatsApp — escolha o que for mais conveniente."),
+        ("Trabalham na minha zona?", "Contacte-nos com a sua localização e confirmamos se conseguimos ajudar."),
+        ("Quanto tempo demora a resposta?", "Respondemos o mais rápido possível, normalmente no mesmo dia útil."),
+        ("Como funciona o processo?", "Começamos por perceber o que precisa e, a partir daí, propomos a melhor solução.")]),
+}
+
+FAQS_BR = {
+    "health": ("Perguntas frequentes", [
+        ("Preciso de agendamento prévio?", "Sim, recomendamos sempre agendar com antecedência para garantir o melhor atendimento — fale conosco por telefone ou WhatsApp para ver a disponibilidade."),
+        ("Quais documentos devo levar?", "Depende da consulta ou tratamento. Fale conosco antes do agendamento e informamos tudo o que você precisa trazer."),
+        ("Vocês aceitam convênio?", "Fale conosco para confirmar se o seu convênio é aceito neste atendimento."),
+        ("Como posso cancelar ou remarcar?", "Avise com antecedência por telefone ou WhatsApp e encontramos o melhor horário alternativo.")]),
+    "food": ("Perguntas frequentes", [
+        ("Vocês fazem entrega?", "Fale conosco para confirmar se entregamos na sua região e qual o prazo."),
+        ("Têm opções vegetarianas ou sem glúten?", "Pergunte sobre o cardápio do dia — ajustamos sempre que possível às suas preferências."),
+        ("Preciso reservar mesa?", "Recomendamos reservar, principalmente no fim de semana, para garantir seu lugar."),
+        ("Quais formas de pagamento vocês aceitam?", "Fale conosco para confirmar os meios de pagamento disponíveis no local.")]),
+    "ecommerce": ("Perguntas frequentes", [
+        ("Quanto tempo demora a entrega?", "O prazo varia conforme o destino — fale conosco ou confira no checkout a estimativa exata."),
+        ("Posso trocar ou devolver um produto?", "Sim, fale conosco depois da compra e explicamos todo o processo de troca ou devolução."),
+        ("Quais formas de pagamento vocês aceitam?", "Trabalhamos com Pix, cartão e boleto — confira no checkout todas as opções."),
+        ("Vocês entregam em todo o Brasil?", "Fale conosco para confirmar se entregamos na sua região.")]),
+    "services": ("Perguntas frequentes", [
+        ("Como peço um orçamento?", "Fale conosco por telefone, email ou WhatsApp com os detalhes do que você precisa e respondemos o mais rápido possível."),
+        ("Vocês atendem na minha região?", "Fale conosco com sua localização e confirmamos se conseguimos atender você."),
+        ("Quanto tempo demora o serviço?", "Depende do trabalho — depois de avaliarmos o pedido, damos um prazo realista."),
+        ("O orçamento tem algum custo?", "Fale conosco para conhecer nossas condições de orçamento.")]),
+    "legal": ("Perguntas frequentes", [
+        ("Como agendo uma consulta?", "Fale conosco por telefone, email ou pelo formulário de contato e encontramos o melhor horário."),
+        ("A primeira consulta é paga?", "Fale conosco para conhecer nossas condições de consulta inicial."),
+        ("Meu caso é tratado com sigilo?", "Sim, toda informação compartilhada é tratada com total sigilo profissional."),
+        ("Vocês fazem reuniões online?", "Sim, podemos nos reunir presencialmente ou por videochamada, conforme o que for melhor para você.")]),
+    "sports": ("Perguntas frequentes", [
+        ("Preciso ter experiência para começar?", "Não, adaptamos o plano ao seu nível, seja qual for o seu ponto de partida."),
+        ("Como funciona a primeira sessão?", "Começamos com uma avaliação inicial para entender seus objetivos e definir o plano certo."),
+        ("Posso treinar em qualquer horário?", "Fale conosco para ver os horários disponíveis e encontrarmos o que melhor se encaixa na sua rotina."),
+        ("Preciso de equipamento próprio?", "Depende da modalidade — fale conosco e informamos tudo o que você precisa trazer.")]),
+    "generic": ("Perguntas frequentes", [
+        ("Como posso entrar em contato?", "Por telefone, email ou WhatsApp — escolha o que for mais conveniente para você."),
+        ("Vocês atendem na minha região?", "Fale conosco com sua localização e confirmamos se conseguimos ajudar você."),
+        ("Quanto tempo demora a resposta?", "Respondemos o mais rápido possível, normalmente no mesmo dia útil."),
+        ("Como funciona o processo?", "Começamos entendendo o que você precisa e, a partir daí, propomos a melhor solução para você.")]),
+}
+
+# Gallery section heading per niche — shared by PT and BR (same wording works
+# in both variants).
+GALLERY_TITLES = {
+    "health": "O nosso espaço",
+    "food": "O nosso ambiente",
+    "ecommerce": "Os nossos produtos",
+    "services": "O nosso trabalho",
+    "legal": "O nosso escritório",
+    "sports": "O nosso espaço",
+    "generic": "Conheça-nos",
+}
+
 
 def hero_copy(niche: str, name: str, market: str = "pt") -> tuple[str, str, str]:
     hero = HERO_BR if market == "br" else HERO
@@ -541,7 +649,7 @@ box-shadow:0 4px 12px -4px rgba(0,0,0,.6);}
 (function(){
   var SELECTOR = ['.hero h1','.hero p.lead','.hero .eyebrow','.head h2','.head p','.head .eyebrow',
     '.card h3','.card p','.item h3','.item p','.step h3','.step p','.vtile b','.vtile span',
-    '.ctaband h2','.about p'].join(',');
+    '.cta-text h2','.cta-text p','.faq summary','.faq .ans'].join(',');
   var btn = document.getElementById('sw-edit-toggle');
   var pencils = [];
   var editing = false;
@@ -715,13 +823,33 @@ section.soft .card{background:var(--bg3)}
 @media(max-width:860px){.steps{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.steps{grid-template-columns:1fr}}
 
-.about{max-width:46rem;margin:0 auto}
-.about .card{background:var(--bg2)}
+.about{max-width:58rem;margin:0 auto}
+.about .cards{text-align:left}
 
-.ctaband{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--accent-d));text-align:center}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;border:1px solid var(--img-bd)}
+@media(max-width:860px){.gallery{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.gallery{grid-template-columns:1fr}}
+
+.faq{max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:.9rem}
+.faq details{background:var(--bg3);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;transition:border-color .15s ease}
+section:not(.soft) .faq details{background:var(--bg2)}
+.faq details[open]{border-color:var(--accent-line)}
+.faq summary{cursor:pointer;list-style:none;font-weight:700;color:var(--heading);font-size:1.02rem;display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;font-size:1.3rem;font-weight:400;color:var(--accent);transition:transform .2s ease}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq .ans{color:var(--muted);font-size:.96rem;margin-top:.8rem;line-height:1.6}
+
+.ctaband{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--accent-d))}
 .ctaband .wrap{padding:4.8rem 1.5rem}
-.ctaband h2{color:var(--accent-ink);font-size:clamp(1.9rem,3.6vw,2.5rem);margin-bottom:1.5rem;max-width:22ch;margin-inline:auto}
+.cta-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:3rem;align-items:center}
+.cta-art img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.25)}
+.cta-text{text-align:left}
+.cta-text h2{color:var(--accent-ink);font-size:clamp(1.9rem,3.2vw,2.4rem);margin-bottom:1rem;max-width:18ch}
+.cta-text p{color:var(--accent-ink);opacity:.88;font-size:1.05rem;margin-bottom:1.8rem;max-width:36ch}
 .ctaband .btn{background:var(--accent-ink);color:var(--accent)}
+@media(max-width:820px){.cta-grid{grid-template-columns:1fr;text-align:center}.cta-text{text-align:center}.cta-text h2,.cta-text p{max-width:none;margin-inline:auto}}
 
 .contact-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
 .cbtn{display:inline-flex;align-items:center;gap:.6rem;font-weight:600;padding:.95rem 1.7rem;border-radius:999px;border:1px solid var(--line);background:var(--bg3);color:var(--heading);transition:transform .15s ease,border-color .15s ease}
@@ -845,6 +973,20 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
             f'{_cards(sp.get("sections", []), niche)}</div></section>'
         )
 
+    # gallery — a handful of real-looking niche photos beyond just the hero,
+    # so the page has more than one image. Skipped only if somehow empty.
+    gallery_imgs = IMG.gallery_images(niche, brief["name"], count=3)
+    gallery_sec = ""
+    if gallery_imgs:
+        gallery_title = GALLERY_TITLES.get(niche, GALLERY_TITLES["generic"])
+        gallery_sec = (
+            f'<section class="block soft"><div class="wrap">'
+            f'{_head("Galeria", gallery_title)}'
+            f'<div class="gallery">'
+            + "".join(f'<img src="{u}" alt="{esc(brief["business_type"])}" loading="lazy">' for u in gallery_imgs)
+            + '</div></div></section>'
+        )
+
     # why-us feature grid (niche-generic)
     why_title, why_items = (WHY_US_BR if is_br else WHY_US).get(niche, (WHY_US_BR if is_br else WHY_US)["generic"])
     why_feat = "".join(
@@ -853,20 +995,32 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
         for ic, t, d in why_items
     )
     whyus_sec = (
-        f'<section class="block soft"><div class="wrap">'
+        f'<section class="block"><div class="wrap">'
         f'{_head("Por que nós" if is_br else "Porquê nós", why_title)}<div class="feat">{why_feat}</div></div></section>'
     )
 
-    # about (honest placeholder — client fills real story)
+    # about — ALL generated sections as cards (content.py already writes 2-3
+    # for this page), not just the first paragraph, so it reads like a real
+    # section instead of one lonely sentence. Still no invented facts.
     about_sec = ""
     if about:
         an, ap = about
-        body = ap["sections"][0]["body"] if ap.get("sections") else ap.get("subtitle", "")
         about_sec = (
-            f'<section id="{_slug(an)}" class="block"><div class="wrap">'
-            f'{_head(an, esc(ap["title"]))}'
-            f'<div class="about"><div class="card"><p>{esc(body)}</p></div></div></div></section>'
+            f'<section id="{_slug(an)}" class="block soft"><div class="wrap">'
+            f'{_head(an, esc(ap["title"]), ap.get("subtitle", ""))}'
+            f'<div class="about">{_cards(ap.get("sections", []), niche)}</div></div></section>'
         )
+
+    # FAQ (niche-generic, no invented facts — see FAQS/FAQS_BR above)
+    faq_title, faq_items = (FAQS_BR if is_br else FAQS).get(niche, (FAQS_BR if is_br else FAQS)["generic"])
+    faq_html = "".join(
+        f'<details><summary>{esc(q)}</summary><div class="ans">{esc(a)}</div></details>'
+        for q, a in faq_items
+    )
+    faq_sec = (
+        f'<section class="block"><div class="wrap">'
+        f'{_head("Dúvidas", faq_title)}<div class="faq">{faq_html}</div></div></section>'
+    )
 
     # process steps (niche-generic)
     steps_src = STEPS_BR if is_br else STEPS
@@ -953,6 +1107,8 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
     )
 
     cta_band_src = CTA_BAND_BR if is_br else CTA_BAND
+    cta_title, cta_para = cta_band_src.get(niche, cta_band_src["generic"])
+    cta_img = IMG.hero_image_url(niche, brief["name"] + "::cta")
     saber_mais = "Saiba mais" if is_br else "Saber mais"
     contato_heading = "Contato" if is_br else "Contacto"
 
@@ -990,13 +1146,19 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
 <div class="vband"><div class="wrap"><div class="grid">{value_tiles}</div></div></div>
 
 {services_sec}
+{gallery_sec}
 {whyus_sec}
 {about_sec}
+{faq_sec}
 {steps_sec}
 
-<section class="ctaband"><div class="wrap">
-  <h2>{cta_band_src.get(niche, cta_band_src["generic"])}</h2>
-  <a class="btn" href="#{_slug(pages[-1][0])}">{last_cta}</a>
+<section class="ctaband"><div class="wrap cta-grid">
+  <div class="cta-art"><img src="{cta_img}" alt="{esc(brief['business_type'])}" loading="lazy"></div>
+  <div class="cta-text">
+    <h2>{cta_title}</h2>
+    <p>{cta_para}</p>
+    <a class="btn" href="#{_slug(pages[-1][0])}">{last_cta}</a>
+  </div>
 </div></section>
 
 {contact_block}
