@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SenneWeb — Criar site a conversar (demo)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0b1020;color:#e9eef8;line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.brand{font-family:'Outfit','Plus Jakarta Sans',sans-serif;line-height:1.14;letter-spacing:-.02em;color:#fff}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:72rem;margin:0 auto;padding:0 1.5rem}
+.hl{color:#3b82f6}
+.sec{position:relative;overflow:hidden}
+.sec::before{content:"";position:absolute;inset:0;background:radial-gradient(48rem 26rem at 82% -10%,rgba(59,130,246,.22),transparent 60%);pointer-events:none}
+.grid{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;padding:4.5rem 1.5rem}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-size:.74rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#3b82f6;background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.32);padding:.42rem .9rem;border-radius:999px;margin-bottom:1.3rem}
+.eyebrow::before{content:"";width:.45rem;height:.45rem;border-radius:50%;background:#3b82f6}
+h1{font-size:clamp(2rem,4.2vw,3rem);font-weight:800;margin-bottom:1rem}
+.lead{color:#9db0cc;font-size:1.12rem;max-width:32rem}
+.pts{margin-top:1.6rem;display:flex;flex-direction:column;gap:.6rem;color:#9db0cc;font-size:.96rem}
+.pts span{display:flex;align-items:center;gap:.55rem}
+.dot{width:1.4rem;height:1.4rem;border-radius:50%;background:rgba(59,130,246,.18);color:#3b82f6;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:800}
+/* chat */
+.chat{background:#121a2e;border:1px solid rgba(255,255,255,.1);border-radius:20px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6);overflow:hidden;display:flex;flex-direction:column;height:30rem}
+.chat-head{display:flex;align-items:center;gap:.7rem;padding:1rem 1.2rem;border-bottom:1px solid rgba(255,255,255,.08);background:#0e1526}
+.chat-head .av{width:2.2rem;height:2.2rem;border-radius:11px;background:linear-gradient(135deg,#3b82f6,#2563eb);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+.chat-head b{color:#fff;font-size:.96rem;font-family:'Outfit'}
+.chat-head small{color:#49d17f;font-size:.78rem;display:flex;align-items:center;gap:.35rem}
+.chat-head small::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:#49d17f}
+.msgs{flex:1;overflow-y:auto;padding:1.2rem;display:flex;flex-direction:column;gap:.7rem}
+.msg{max-width:82%;padding:.7rem 1rem;border-radius:14px;font-size:.95rem}
+.msg.bot{align-self:flex-start;background:#1b2740;color:#e9eef8;border-bottom-left-radius:4px}
+.msg.user{align-self:flex-end;background:#3b82f6;color:#fff;border-bottom-right-radius:4px}
+.chat-input{display:flex;gap:.6rem;padding:.9rem;border-top:1px solid rgba(255,255,255,.08);background:#0e1526}
+.chat-input input{flex:1;background:#0b1020;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:.75rem 1.1rem;color:#e9eef8;font:inherit;outline:none}
+.chat-input input:focus{border-color:#3b82f6}
+.chat-input button{background:#3b82f6;color:#fff;border:0;border-radius:999px;padding:0 1.3rem;font-weight:700;cursor:pointer;font-family:'Outfit'}
+.chat-input button:hover{background:#2563eb}
+.note{text-align:center;color:#5d6b85;font-size:.82rem;padding:1.5rem}
+.pricing{position:relative;padding:3rem 1.5rem 4.5rem}
+.pcard{max-width:42rem;margin:0 auto;background:#121a2e;border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:2.6rem;text-align:center;box-shadow:0 40px 80px -40px rgba(0,0,0,.6)}
+.price{font-family:'Outfit',sans-serif;font-size:3.4rem;font-weight:800;color:#fff;line-height:1;margin-top:.3rem}
+.permo{color:#9db0cc;margin-top:.6rem;font-size:1.02rem}
+.permo b{color:#3b82f6}
+.incl{list-style:none;margin:2.1rem 0 0;display:grid;grid-template-columns:1fr 1fr;gap:.75rem 1.3rem;text-align:left}
+.incl li{display:flex;gap:.6rem;align-items:flex-start;color:#cdd8ea;font-size:.96rem}
+.incl li::before{content:"✓";color:#49d17f;font-weight:800;flex:0 0 auto}
+.pcta{display:inline-flex;margin-top:2.1rem;background:#3b82f6;color:#fff;font-family:'Outfit';font-weight:700;padding:.9rem 1.8rem;border-radius:999px;box-shadow:0 14px 34px -12px #3b82f6}
+@media(max-width:860px){.grid{grid-template-columns:1fr;gap:2rem;padding:3rem 1.2rem}.chat{height:26rem}}
+@media(max-width:600px){.incl{grid-template-columns:1fr}}
+body{min-height:100vh}.msg a{display:inline-block;margin-top:.5rem;background:#25d366;color:#06210f;font-weight:700;padding:.55rem 1rem;border-radius:999px}
+</style>
+</head>
+<body>
+<section class="sec" id="topo"><div class="wrap grid">
+  <div>
+    <span class="eyebrow">Criação de sites profissionais</span>
+    <h1>Cria o teu site <span class="hl">a conversar</span> connosco.</h1>
+    <p class="lead">Responde a algumas perguntas e envia-nos o pedido. Preparamos uma pré-visualização do teu site, sem complicações.</p>
+    <div class="pts">
+      <span><i class="dot">1</i> Conta-nos sobre o teu negócio</span>
+      <span><i class="dot">2</i> Recebe uma pré-visualização à tua medida</span>
+      <span><i class="dot">3</i> Aprova, e publicamos por ti</span>
+    </div>
+  </div>
+  <div class="chat">
+    <div class="chat-head"><span class="av">S</span><div><b>Assistente SenneWeb</b><small>online</small></div></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div><div class="chat-input"><input id="inp" type="text" aria-label="A tua resposta" placeholder="Escreve a tua resposta..." autocomplete="off"><button id="send" type="button">Enviar</button></div>
+  </div>
+</div></section>
+
+<section class="pricing"><div class="wrap">
+  <div class="pcard">
+    <span class="eyebrow">Preço simples e transparente</span>
+    <div class="price">59,90€</div>
+    <div class="permo">arranque único · depois <b>8,90€/mês</b></div>
+    <ul class="incl">
+      <li>Design à medida do teu negócio</li>
+      <li>Textos pensados para vender</li>
+      <li>Perfeito no telemóvel</li>
+      <li>Botão de WhatsApp</li>
+      <li>SEO base para aparecer no Google</li>
+      <li>Alojamento, domínio e SSL</li>
+      <li>Backups e atualizações de segurança</li>
+      <li>Pequenas alterações e suporte</li>
+    </ul>
+    <p class="permo" style="margin-top:1.4rem;font-size:.85rem">A mensalidade mantém o site online: se cancelares, o site fica offline.</p>
+    <a class="pcta" href="#topo">Criar o meu site &rarr;</a>
+  </div>
+</div></section>
+
+<div class="note">As tuas respostas só são enviadas quando carregares no botão do WhatsApp.</div>
+<script>
+(function(){
+  var WHATSAPP = "351910658270";
+  var Q = [
+    ["Negócio", "Olá! Vou ajudar-te a pedir o teu site. Que tipo de negócio tens? (ex.: restaurante, clínica dentária, advogado)"],
+    ["Nome", "Qual é o nome do teu negócio?"],
+    ["Serviços", "Que serviços ofereces? Separa por vírgulas."],
+    ["Cores", "Que cores combinam com a tua marca?"],
+    ["Localidade", "Em que localidade está o teu negócio?"]
+  ];
+  var i = 0, answers = [];
+  var msgs = document.getElementById("msgs"), inp = document.getElementById("inp"), btn = document.getElementById("send");
+  function add(text, who){
+    var d = document.createElement("div"); d.className = "msg " + who; d.textContent = text;
+    msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d;
+  }
+  function send(){
+    var v = inp.value.trim();
+    if (!v || i >= Q.length) return;
+    add(v, "user"); answers.push(Q[i][0] + ": " + v); inp.value = ""; i++;
+    if (i < Q.length) { add(Q[i][1], "bot"); return; }
+    inp.disabled = true; btn.disabled = true;
+    var d = add("Obrigado! Carrega no botão para nos enviares o pedido.", "bot");
+    var a = document.createElement("a");
+    a.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Olá! Quero criar o meu site.\n\n" + answers.join("\n"));
+    a.target = "_blank"; a.rel = "noopener"; a.textContent = "Enviar pelo WhatsApp";
+    d.appendChild(document.createElement("br")); d.appendChild(a); msgs.scrollTop = msgs.scrollHeight;
+  }
+  btn.addEventListener("click", send);
+  inp.addEventListener("keydown", function(e){ if (e.key === "Enter") send(); });
+  add(Q[0][1], "bot");
+})();
+</script>
+</body>
+</html>
