@@ -176,25 +176,40 @@ HERO_BR = {
 }
 
 
-# Closing CTA band headline per niche (natural, not awkward).
+# Closing CTA band — (headline, supporting line) per niche, natural and
+# fact-safe (no invented specifics, same spirit as FAQ/WHY_US above).
 CTA_BAND = {
-    "health": "Cuide de si hoje — marque a sua consulta.",
-    "food": "Venha provar. Esperamos por si.",
-    "ecommerce": "Descubra tudo o que temos para si.",
-    "services": "Vamos começar? Fale connosco hoje.",
-    "legal": "Precisa de aconselhamento? Fale connosco.",
-    "sports": "Pronto para começar? Marque o seu treino.",
-    "generic": "Vamos conversar sobre o que precisa.",
+    "health": ("Cuide de si hoje — marque a sua consulta.",
+               "Escolha o horário que lhe for mais conveniente — tratamos do resto."),
+    "food": ("Venha provar. Esperamos por si.",
+             "Reserve a sua mesa ou simplesmente apareça — temos sempre um lugar à sua espera."),
+    "ecommerce": ("Descubra tudo o que temos para si.",
+                  "Explore o catálogo e encontre o que procura, com entrega e pagamento simples."),
+    "services": ("Vamos começar? Fale connosco hoje.",
+                 "Conte-nos o que precisa e temos todo o gosto em apresentar uma proposta à sua medida."),
+    "legal": ("Precisa de aconselhamento? Fale connosco.",
+              "Marque uma consulta inicial e analisamos a sua situação com toda a confidencialidade."),
+    "sports": ("Pronto para começar? Marque o seu treino.",
+               "Dê o primeiro passo hoje — adaptamos o plano ao seu nível e aos seus objetivos."),
+    "generic": ("Vamos conversar sobre o que precisa.",
+                "Fale connosco e vamos perceber juntos a melhor forma de o ajudar."),
 }
 
 CTA_BAND_BR = {
-    "health": "Cuide de você hoje — marque sua consulta.",
-    "food": "Venha experimentar. Esperamos por você.",
-    "ecommerce": "Descubra tudo o que temos pra você.",
-    "services": "Vamos começar? Fale conosco hoje.",
-    "legal": "Precisa de assessoria? Fale conosco.",
-    "sports": "Pronto pra começar? Marque seu treino.",
-    "generic": "Vamos conversar sobre o que você precisa.",
+    "health": ("Cuide de você hoje — marque sua consulta.",
+               "Escolha o horário que for melhor pra você — cuidamos do resto."),
+    "food": ("Venha experimentar. Esperamos por você.",
+             "Reserve sua mesa ou simplesmente apareça — sempre temos um lugar esperando por você."),
+    "ecommerce": ("Descubra tudo o que temos pra você.",
+                  "Explore o catálogo e encontre o que procura, com entrega e pagamento simples."),
+    "services": ("Vamos começar? Fale conosco hoje.",
+                 "Conte pra gente o que você precisa e teremos prazer em apresentar uma proposta sob medida."),
+    "legal": ("Precisa de assessoria? Fale conosco.",
+              "Agende uma consulta inicial e analisamos sua situação com total sigilo."),
+    "sports": ("Pronto pra começar? Marque seu treino.",
+               "Dê o primeiro passo hoje — adaptamos o plano ao seu nível e aos seus objetivos."),
+    "generic": ("Vamos conversar sobre o que você precisa.",
+                "Fale com a gente e vamos entender juntos a melhor forma de ajudar você."),
 }
 
 
@@ -634,7 +649,7 @@ box-shadow:0 4px 12px -4px rgba(0,0,0,.6);}
 (function(){
   var SELECTOR = ['.hero h1','.hero p.lead','.hero .eyebrow','.head h2','.head p','.head .eyebrow',
     '.card h3','.card p','.item h3','.item p','.step h3','.step p','.vtile b','.vtile span',
-    '.ctaband h2','.faq summary','.faq .ans'].join(',');
+    '.cta-text h2','.cta-text p','.faq summary','.faq .ans'].join(',');
   var btn = document.getElementById('sw-edit-toggle');
   var pencils = [];
   var editing = false;
@@ -826,10 +841,15 @@ section:not(.soft) .faq details{background:var(--bg2)}
 .faq details[open] summary::after{transform:rotate(45deg)}
 .faq .ans{color:var(--muted);font-size:.96rem;margin-top:.8rem;line-height:1.6}
 
-.ctaband{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--accent-d));text-align:center}
+.ctaband{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--accent-d))}
 .ctaband .wrap{padding:4.8rem 1.5rem}
-.ctaband h2{color:var(--accent-ink);font-size:clamp(1.9rem,3.6vw,2.5rem);margin-bottom:1.5rem;max-width:22ch;margin-inline:auto}
+.cta-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:3rem;align-items:center}
+.cta-art img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.25)}
+.cta-text{text-align:left}
+.cta-text h2{color:var(--accent-ink);font-size:clamp(1.9rem,3.2vw,2.4rem);margin-bottom:1rem;max-width:18ch}
+.cta-text p{color:var(--accent-ink);opacity:.88;font-size:1.05rem;margin-bottom:1.8rem;max-width:36ch}
 .ctaband .btn{background:var(--accent-ink);color:var(--accent)}
+@media(max-width:820px){.cta-grid{grid-template-columns:1fr;text-align:center}.cta-text{text-align:center}.cta-text h2,.cta-text p{max-width:none;margin-inline:auto}}
 
 .contact-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
 .cbtn{display:inline-flex;align-items:center;gap:.6rem;font-weight:600;padding:.95rem 1.7rem;border-radius:999px;border:1px solid var(--line);background:var(--bg3);color:var(--heading);transition:transform .15s ease,border-color .15s ease}
@@ -1087,6 +1107,8 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
     )
 
     cta_band_src = CTA_BAND_BR if is_br else CTA_BAND
+    cta_title, cta_para = cta_band_src.get(niche, cta_band_src["generic"])
+    cta_img = IMG.hero_image_url(niche, brief["name"] + "::cta")
     saber_mais = "Saiba mais" if is_br else "Saber mais"
     contato_heading = "Contato" if is_br else "Contacto"
 
@@ -1130,9 +1152,13 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
 {faq_sec}
 {steps_sec}
 
-<section class="ctaband"><div class="wrap">
-  <h2>{cta_band_src.get(niche, cta_band_src["generic"])}</h2>
-  <a class="btn" href="#{_slug(pages[-1][0])}">{last_cta}</a>
+<section class="ctaband"><div class="wrap cta-grid">
+  <div class="cta-art"><img src="{cta_img}" alt="{esc(brief['business_type'])}" loading="lazy"></div>
+  <div class="cta-text">
+    <h2>{cta_title}</h2>
+    <p>{cta_para}</p>
+    <a class="btn" href="#{_slug(pages[-1][0])}">{last_cta}</a>
+  </div>
 </div></section>
 
 {contact_block}
