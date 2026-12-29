@@ -54,6 +54,7 @@ app.mount("/previews", StaticFiles(directory=str(PREVIEW_DIR)), name="previews")
 class ChatIn(BaseModel):
     thread_id: str | None = None
     message: str = ""
+    market: str | None = None  # "pt" or "br"; only read on the first call of a thread
 
 
 class ChatOut(BaseModel):
@@ -94,7 +95,10 @@ def chat(body: ChatIn):
     if not text:
         raise HTTPException(400, "message não pode estar vazia depois da primeira chamada.")
 
-    state = graph.invoke({"messages": [HumanMessage(content=text)]}, config)
+    invoke_input = {"messages": [HumanMessage(content=text)]}
+    if is_new:
+        invoke_input["market"] = body.market if body.market in ("pt", "br") else "pt"
+    state = graph.invoke(invoke_input, config)
 
     reply = state["messages"][-1].content
     preview_path = state.get("preview_path")

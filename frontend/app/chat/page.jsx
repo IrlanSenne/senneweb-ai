@@ -11,6 +11,44 @@ const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 // lost just because the last step still needs a human.
 const BUSINESS_WHATSAPP = "351910658270";
 
+function getCookie(name) {
+  if (typeof document === "undefined") return null;
+  const m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+function setCookie(name, value, days) {
+  const d = new Date();
+  d.setTime(d.getTime() + days * 24 * 60 * 60 * 1000);
+  // domain=.senneweb.online so the marketing site and this chat app (a
+  // subdomain) share the same cached geo lookup instead of each doing its own.
+  document.cookie =
+    `${name}=${encodeURIComponent(value)};expires=${d.toUTCString()};` +
+    `path=/;domain=.senneweb.online;SameSite=Lax`;
+}
+
+// Market resolution, in priority order: (1) explicit ?market= param — set when
+// the marketing site's /br page links here, the most reliable signal; (2) the
+// sw_geo cookie the marketing site's own geo-redirect script already set;
+// (3) last resort for a visitor who skipped both (direct/bookmarked link):
+// the same ipapi.co lookup the marketing site uses, cached the same way.
+async function resolveMarket() {
+  if (typeof window === "undefined") return "pt";
+  const qp = new URLSearchParams(window.location.search).get("market");
+  if (qp === "br" || qp === "pt") return qp;
+  const cached = getCookie("sw_geo");
+  if (cached) return cached === "BR" ? "br" : "pt";
+  try {
+    const r = await fetch("https://ipapi.co/json/");
+    const d = await r.json();
+    const country = d && d.country_code ? d.country_code : "";
+    if (country) setCookie("sw_geo", country, 30);
+    return country === "BR" ? "br" : "pt";
+  } catch {
+    return "pt";
+  }
+}
+
 export default function ChatPage() {
   const [messages, setMessages] = useState([]); // { who: "bot" | "user", text }
   const [input, setInput] = useState("");
@@ -28,11 +66,15 @@ export default function ChatPage() {
   const started = useRef(false);
   const threadRef = useRef(null);
   const msgsRef = useRef(null);
+  const marketRef = useRef("pt");
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    sendTurn("");
+    resolveMarket().then((market) => {
+      marketRef.current = market;
+      sendTurn("");
+    });
   }, []);
 
   useEffect(() => {
@@ -49,7 +91,11 @@ export default function ChatPage() {
       const res = await fetch(`${API}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ thread_id: threadRef.current, message: text }),
+        body: JSON.stringify({
+          thread_id: threadRef.current,
+          message: text,
+          ...(threadRef.current ? {} : { market: marketRef.current }),
+        }),
       });
       if (!res.ok) throw new Error("Não consegui falar com o assistente. Tenta novamente.");
       const data = await res.json();

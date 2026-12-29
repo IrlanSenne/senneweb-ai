@@ -31,7 +31,9 @@ class PageContent(BaseModel):
     cta: str = Field(description="Short call-to-action button text")
 
 
-def write_page(brief: dict, kit: dict, page: str, feedback: str | None = None) -> dict:
+def write_page(
+    brief: dict, kit: dict, page: str, feedback: str | None = None, market: str = "pt"
+) -> dict:
     """Generate the content for one page as a fixed structure.
 
     Every page (including "about") is LLM-written under the same hard rule:
@@ -43,9 +45,17 @@ def write_page(brief: dict, kit: dict, page: str, feedback: str | None = None) -
     `feedback`: an optional client correction when re-generating this page
     through the post-interview edit flow (e.g. "fala mais da entrega ao
     domicílio"). None on the first, normal generation.
+
+    `market`: "pt" (default, Portugal) or "br" (Brazil) — only changes which
+    Portuguese variant the LLM is told to write in.
     """
     llm = get_llm().with_structured_output(PageContent)
     services = ", ".join(brief.get("services") or [])
+    language_line = (
+        "em português do Brasil (nunca de Portugal).\n"
+        if market == "br"
+        else "em português de Portugal (nunca do Brasil).\n"
+    )
     about_note = (
         'Esta é a página "Sobre"/"Quem somos". Escreve sobre a missão, os '
         "valores e o compromisso do negócio em termos GENÉRICOS e PERSUASIVOS "
@@ -57,8 +67,8 @@ def write_page(brief: dict, kit: dict, page: str, feedback: str | None = None) -
     )
     prompt = (
         f'Escreve o conteúdo da página "{page}" de um site profissional, '
-        "em português de Portugal (nunca do Brasil).\n"
-        f'Negócio: {brief["business_type"]}, chamado "{brief["name"]}".\n'
+        + language_line
+        + f'Negócio: {brief["business_type"]}, chamado "{brief["name"]}".\n'
         f'REGRA ABSOLUTA: escreve o nome EXATAMENTE como "{brief["name"]}" — '
         "nunca o corrijas, traduzas, completes nem mudes a ortografia.\n"
         + (f"Serviços oferecidos: {services}.\n" if services else "")

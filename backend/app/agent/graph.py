@@ -43,6 +43,7 @@ from app.config import settings
 class InterviewState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
     brief: dict
+    market: str                 # "pt" or "br" — set once from the first request, drives language/currency
     pending_field: str | None   # the field the last question was about
     pending_options: list[str]  # its options, so capture can map a number
     template: dict | None       # the Elementor kit chosen once the brief is done
@@ -140,8 +141,8 @@ def generate_content(state: InterviewState) -> dict:
     # Silent, and guarded: do not re-run the (paid, in prod) LLM on every message.
     if state.get("content"):
         return {}
-    b, kit = state["brief"], state["template"]
-    content = {page: C.write_page(b, kit, page) for page in b["pages"]}
+    b, kit, market = state["brief"], state["template"], state.get("market", "pt")
+    content = {page: C.write_page(b, kit, page, market=market) for page in b["pages"]}
     return {"content": content}
 
 
@@ -204,12 +205,15 @@ def ask_edit_value(state: InterviewState) -> dict:
 def apply_edit(state: InterviewState) -> dict:
     target = state["edit_target"]
     brief, kit, content = state["brief"], state["template"], dict(state["content"])
+    market = state.get("market", "pt")
 
     if target == "services":  # global context: every page's text may depend on it
-        content = {page: C.write_page(brief, kit, page) for page in brief["pages"]}
+        content = {page: C.write_page(brief, kit, page, market=market) for page in brief["pages"]}
     elif target.startswith("page:"):
         page = target[len("page:"):]
-        content[page] = C.write_page(brief, kit, page, feedback=state.get("edit_feedback") or "")
+        content[page] = C.write_page(
+            brief, kit, page, feedback=state.get("edit_feedback") or "", market=market
+        )
     # else: colors/phone/email/wants_whatsapp feed the template directly, no LLM re-run needed
 
     path = P.build(brief, kit, content)
