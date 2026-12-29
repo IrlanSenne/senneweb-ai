@@ -27,11 +27,14 @@ paid — publishes the site (WordPress + Elementor) to managed hosting.
 ## Architecture
 
 ```
-Client (chat)
+Client (chat, app.senneweb.online/chat)
    → Next.js frontend            (Vercel)
    → FastAPI + LangGraph backend (Render)
          → Claude API            (content generation)
-   → WordPress Multisite         (client sites, managed hosting)
+         → Postgres (Neon)       (conversation checkpoints — survives restarts)
+         → LangSmith             (tracing / cost observability)
+   → WordPress REST API          (publishes the approved preview as a page
+                                   on the live senneweb.online site)
 ```
 
 ### Interview graph (current)
@@ -51,8 +54,12 @@ START → capture → (brief complete?) ──yes──→ choose_template → g
 
 - **Backend:** Python, FastAPI, LangGraph, LangChain
 - **LLM:** Ollama (dev) / Claude API (prod)
-- **Frontend:** Next.js, deployed on Vercel
-- **Hosting target:** WordPress (Hostinger Premium) via the REST API
+- **Conversation state:** Postgres (Neon, free tier) via `langgraph-checkpoint-postgres`;
+  falls back to in-memory when there's no `DATABASE_URL` (local dev)
+- **Observability:** LangSmith tracing (optional, enabled when `LANGSMITH_API_KEY` is set)
+- **Frontend:** Next.js, deployed on Vercel (`app.senneweb.online`)
+- **Hosting target:** WordPress (Hostinger Premium) via the REST API — the
+  approved preview is published as a page on the existing senneweb.online site
 
 ## Running it locally
 
@@ -79,10 +86,14 @@ npm run dev   # chat UI on :3000/chat, talking to the local backend on :8000
 
 - **Backend → Render.** Connect this repo as a Blueprint (`render.yaml` at the
   root); it builds `backend/` as a Python web service. Set
-  `LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `WP_BASE_URL`, `WP_USER` and
-  `WP_APP_PASSWORD` in the Render dashboard (never committed).
+  `LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`,
+  `WP_BASE_URL`, `WP_USER`, `WP_APP_PASSWORD`, `DATABASE_URL` (Postgres,
+  e.g. from [Neon](https://neon.tech)), `LANGSMITH_API_KEY` and
+  `LANGSMITH_ENDPOINT` in the Render dashboard (never committed). Live at
+  `senneweb-ai-backend.onrender.com`.
 - **Frontend → Vercel.** Import this repo with `frontend/` as the project
-  root. Set `NEXT_PUBLIC_API_URL` to the Render service's URL.
+  root. Set `NEXT_PUBLIC_API_URL` to the Render service's URL. Live at
+  `app.senneweb.online` (custom domain on top of the Vercel deployment).
 
 ## API
 
@@ -110,5 +121,9 @@ docs/        notes and decisions
 - [x] HTML preview build
 - [x] FastAPI HTTP API (`/chat`, `/publish`) + Next.js chat UI
 - [x] WordPress publishing via REST API
-- [ ] Deploy backend to Render / frontend to Vercel
+- [x] Deploy backend to Render / frontend to Vercel, custom domain (`app.senneweb.online`)
+- [x] Color picker (hex, 2 colors) in the interview
+- [x] Persistent conversation state (Postgres/Neon) — survives Render restarts
+- [x] LangSmith tracing
+- [ ] Domain field + availability check in the interview (planned alongside payments)
 - [ ] Payment + automated publishing
