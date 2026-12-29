@@ -32,8 +32,8 @@ graph = build_graph()
 
 app = FastAPI(title="senneweb-ai backend", version="0.1.0")
 
-# Origins allowed to call this API. Add the Vercel preview URL here too once
-# you have it (e.g. "https://senneweb-ai.vercel.app").
+# Origins allowed to call this API: the WP site, local dev, and any Vercel
+# deployment of the frontend (production + preview URLs all match this).
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -41,6 +41,7 @@ app.add_middleware(
         "https://www.senneweb.online",
         "http://localhost:3000",
     ],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
 )
