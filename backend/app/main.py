@@ -39,6 +39,7 @@ app.add_middleware(
     allow_origins=[
         "https://senneweb.online",
         "https://www.senneweb.online",
+        "https://app.senneweb.online",
         "http://localhost:3000",
     ],
     allow_origin_regex=r"https://.*\.vercel\.app",
