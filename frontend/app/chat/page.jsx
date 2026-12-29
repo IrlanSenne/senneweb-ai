@@ -62,17 +62,119 @@ export default function ChatPage() {
   const [preparing, setPreparing] = useState(false); // answering the interview's last question (slow: builds the site)
   const [color1, setColor1] = useState("#1e5fa8");
   const [color2, setColor2] = useState("#f5a524");
+  const [market, setMarket] = useState("pt");
 
   const started = useRef(false);
   const threadRef = useRef(null);
   const msgsRef = useRef(null);
   const marketRef = useRef("pt");
+  const isBr = market === "br";
+
+  // Static page chrome (hero, pricing card, buttons...) isn't LLM content, so
+  // it's never sent by the backend — it must branch on the resolved market
+  // right here, same as the geo-redirected marketing site's /br page.
+  const copy = isBr
+    ? {
+        back: "Voltar",
+        backHref: "https://senneweb.online/br",
+        heroEyebrow: "Criação de sites profissionais com IA",
+        heroTitleLead: "Crie seu site",
+        heroTitleHl: "conversando",
+        heroTitleTail: "com a gente.",
+        heroLead:
+          "Responda a algumas perguntas do nosso assistente e receba uma pré-visualização real do seu site, pronta pra você aprovar.",
+        pt1: "Conte pra gente sobre o seu negócio",
+        pt2: "Receba uma pré-visualização sob medida",
+        pt3: "Aprove, e a gente publica pra você",
+        typingPreparing: "preparando seu site…",
+        typingWriting: "escrevendo…",
+        colorsPlaceholder: "...ou escreva o nome das cores",
+        inputPlaceholder: "Escreva sua resposta...",
+        inputAriaLabel: "Sua resposta",
+        useColors: "Usar essas cores",
+        send: "Enviar",
+        viewPreview: "Ver pré-visualização",
+        waMessage: (url) =>
+          `Olá! Acabei de criar uma pré-visualização do meu site: ${url} — gostaria de seguir em frente.`,
+        waButton: "Falar no WhatsApp",
+        publishing: "Publicando...",
+        publish: "Aprovar e publicar meu site",
+        viewPublished: "Ver meu site publicado →",
+        publishedNote: "O site já está no ar. Para pedir alguma alteração agora, fale com nosso suporte.",
+        pricingEyebrow: "Preço simples e transparente",
+        price: "R$149",
+        permoHtml: (
+          <>
+            pagamento único · depois <b>R$14,90/mês</b>
+          </>
+        ),
+        incl: [
+          "Design sob medida pro seu negócio",
+          "Textos pensados para vender",
+          "Perfeito no celular",
+          "Botão de WhatsApp",
+          "SEO base para aparecer no Google",
+          "Hospedagem, domínio e SSL",
+          "Backups e atualizações de segurança",
+          "Pequenos ajustes e suporte",
+        ],
+        pricingFootnote: "A mensalidade mantém o site no ar: se você cancelar, o site sai do ar.",
+        bottomNote: "Sua pré-visualização só é publicada depois que você aprovar.",
+      }
+    : {
+        back: "Voltar",
+        backHref: "https://senneweb.online",
+        heroEyebrow: "Criação de sites profissionais com IA",
+        heroTitleLead: "Cria o teu site",
+        heroTitleHl: "a conversar",
+        heroTitleTail: "connosco.",
+        heroLead:
+          "Responde a algumas perguntas ao nosso assistente e recebe uma pré-visualização real do teu site, pronta para aprovares.",
+        pt1: "Conta-nos sobre o teu negócio",
+        pt2: "Recebe uma pré-visualização à tua medida",
+        pt3: "Aprova, e publicamos por ti",
+        typingPreparing: "a preparar o teu site…",
+        typingWriting: "a escrever…",
+        colorsPlaceholder: "...ou escreve o nome das cores",
+        inputPlaceholder: "Escreve a tua resposta...",
+        inputAriaLabel: "A tua resposta",
+        useColors: "Usar estas cores",
+        send: "Enviar",
+        viewPreview: "Ver pré-visualização",
+        waMessage: (url) =>
+          `Olá! Acabei de criar uma pré-visualização do meu site: ${url} — gostava de avançar.`,
+        waButton: "Falar no WhatsApp",
+        publishing: "A publicar...",
+        publish: "Aprovar e publicar o meu site",
+        viewPublished: "Ver o meu site publicado →",
+        publishedNote: "O site já está no ar. Para pedires alguma alteração agora, fala com o nosso suporte.",
+        pricingEyebrow: "Preço simples e transparente",
+        price: "59,90€",
+        permoHtml: (
+          <>
+            arranque único · depois <b>8,90€/mês</b>
+          </>
+        ),
+        incl: [
+          "Design à medida do teu negócio",
+          "Textos pensados para vender",
+          "Perfeito no telemóvel",
+          "Botão de WhatsApp",
+          "SEO base para aparecer no Google",
+          "Alojamento, domínio e SSL",
+          "Backups e atualizações de segurança",
+          "Pequenas alterações e suporte",
+        ],
+        pricingFootnote: "A mensalidade mantém o site online: se cancelares, o site fica offline.",
+        bottomNote: "A tua pré-visualização só é publicada depois de aprovares.",
+      };
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    resolveMarket().then((market) => {
-      marketRef.current = market;
+    resolveMarket().then((m) => {
+      marketRef.current = m;
+      setMarket(m);
       sendTurn("");
     });
   }, []);
@@ -169,8 +271,8 @@ export default function ChatPage() {
           <div className="brand">
             <span className="mark">S</span>SenneWeb AI
           </div>
-          <a className="btn btn-primary" href="https://senneweb.online">
-            Voltar
+          <a className="btn btn-primary" href={copy.backHref}>
+            {copy.back}
           </a>
         </div>
       </header>
@@ -178,23 +280,20 @@ export default function ChatPage() {
       <section className="chathero">
         <div className="wrap grid">
           <div>
-            <span className="eyebrow">Criação de sites profissionais</span>
+            <span className="eyebrow">{copy.heroEyebrow}</span>
             <h1>
-              Cria o teu site <span className="hl">a conversar</span> connosco.
+              {copy.heroTitleLead} <span className="hl">{copy.heroTitleHl}</span> {copy.heroTitleTail}
             </h1>
-            <p className="lead">
-              Responde a algumas perguntas ao nosso assistente e recebe uma
-              pré-visualização real do teu site, pronta para aprovares.
-            </p>
+            <p className="lead">{copy.heroLead}</p>
             <div className="pts">
               <span>
-                <i className="dot">1</i> Conta-nos sobre o teu negócio
+                <i className="dot">1</i> {copy.pt1}
               </span>
               <span>
-                <i className="dot">2</i> Recebe uma pré-visualização à tua medida
+                <i className="dot">2</i> {copy.pt2}
               </span>
               <span>
-                <i className="dot">3</i> Aprova, e publicamos por ti
+                <i className="dot">3</i> {copy.pt3}
               </span>
             </div>
           </div>
@@ -215,7 +314,7 @@ export default function ChatPage() {
                 </div>
               ))}
               {loading && (
-                <div className="msg bot typing">{preparing ? "a preparar o teu site…" : "a escrever…"}</div>
+                <div className="msg bot typing">{preparing ? copy.typingPreparing : copy.typingWriting}</div>
               )}
             </div>
 
@@ -262,7 +361,7 @@ export default function ChatPage() {
                       onClick={handleConfirmColors}
                       disabled={loading}
                     >
-                      Usar estas cores
+                      {copy.useColors}
                     </button>
                   </div>
                 )}
@@ -271,15 +370,13 @@ export default function ChatPage() {
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleSend()}
-                    placeholder={
-                      field === "colors" ? "...ou escreve o nome das cores" : "Escreve a tua resposta..."
-                    }
-                    aria-label="A tua resposta"
+                    placeholder={field === "colors" ? copy.colorsPlaceholder : copy.inputPlaceholder}
+                    aria-label={copy.inputAriaLabel}
                     disabled={loading}
                     autoComplete="off"
                   />
                   <button onClick={handleSend} disabled={loading || !input.trim()}>
-                    Enviar
+                    {copy.send}
                   </button>
                 </div>
               </>
@@ -287,33 +384,31 @@ export default function ChatPage() {
               <div className="chat-done">
                 {previewUrl && (
                   <a className="btn btn-ghost-chat" href={`${API}${previewUrl}`} target="_blank" rel="noopener noreferrer">
-                    Ver pré-visualização
+                    {copy.viewPreview}
                   </a>
                 )}
                 {previewUrl && (
                   <a
                     className="btn btn-whatsapp"
                     href={`https://wa.me/${BUSINESS_WHATSAPP}?text=${encodeURIComponent(
-                      `Olá! Acabei de criar uma pré-visualização do meu site: ${API}${previewUrl} — gostava de avançar.`
+                      copy.waMessage(`${API}${previewUrl}`)
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Falar no WhatsApp
+                    {copy.waButton}
                   </a>
                 )}
                 {!publishedUrl ? (
                   <button className="btn btn-primary" onClick={handlePublish} disabled={publishing}>
-                    {publishing ? "A publicar..." : "Aprovar e publicar o meu site"}
+                    {publishing ? copy.publishing : copy.publish}
                   </button>
                 ) : (
                   <>
                     <a className="btn btn-primary" href={publishedUrl} target="_blank" rel="noopener noreferrer">
-                      Ver o meu site publicado →
+                      {copy.viewPublished}
                     </a>
-                    <p className="edit-note">
-                      O site já está no ar. Para pedires alguma alteração agora, fala com o nosso suporte.
-                    </p>
+                    <p className="edit-note">{copy.publishedNote}</p>
                   </>
                 )}
               </div>
@@ -327,29 +422,22 @@ export default function ChatPage() {
       <section className="pricing">
         <div className="wrap">
           <div className="pcard">
-            <span className="eyebrow">Preço simples e transparente</span>
-            <div className="price">59,90€</div>
-            <div className="permo">
-              arranque único · depois <b>8,90€/mês</b>
-            </div>
+            <span className="eyebrow">{copy.pricingEyebrow}</span>
+            <div className="price">{copy.price}</div>
+            <div className="permo">{copy.permoHtml}</div>
             <ul className="incl">
-              <li>Design à medida do teu negócio</li>
-              <li>Textos pensados para vender</li>
-              <li>Perfeito no telemóvel</li>
-              <li>Botão de WhatsApp</li>
-              <li>SEO base para aparecer no Google</li>
-              <li>Alojamento, domínio e SSL</li>
-              <li>Backups e atualizações de segurança</li>
-              <li>Pequenas alterações e suporte</li>
+              {copy.incl.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
             </ul>
             <p className="permo" style={{ marginTop: "1.4rem", fontSize: ".85rem" }}>
-              A mensalidade mantém o site online: se cancelares, o site fica offline.
+              {copy.pricingFootnote}
             </p>
           </div>
         </div>
       </section>
 
-      <div className="note">A tua pré-visualização só é publicada depois de aprovares.</div>
+      <div className="note">{copy.bottomNote}</div>
 
       <footer>SenneWeb AI · {new Date().getFullYear()}</footer>
     </>
