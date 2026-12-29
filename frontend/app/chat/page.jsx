@@ -6,6 +6,11 @@ import { useEffect, useRef, useState } from "react";
 // backend). Falls back to the local FastAPI dev server.
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+// Interim lead-capture path while publish/payment isn't fully automated yet:
+// let the client message us directly, preview link in hand, so a sale isn't
+// lost just because the last step still needs a human.
+const BUSINESS_WHATSAPP = "351910658270";
+
 export default function ChatPage() {
   const [messages, setMessages] = useState([]); // { who: "bot" | "user", text }
   const [input, setInput] = useState("");
@@ -227,6 +232,18 @@ export default function ChatPage() {
                 {previewUrl && (
                   <a className="btn btn-ghost-chat" href={`${API}${previewUrl}`} target="_blank" rel="noopener noreferrer">
                     Ver pré-visualização
+                  </a>
+                )}
+                {previewUrl && (
+                  <a
+                    className="btn btn-whatsapp"
+                    href={`https://wa.me/${BUSINESS_WHATSAPP}?text=${encodeURIComponent(
+                      `Olá! Acabei de criar uma pré-visualização do meu site: ${API}${previewUrl} — gostava de avançar.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Falar no WhatsApp
                   </a>
                 )}
                 {!publishedUrl && (

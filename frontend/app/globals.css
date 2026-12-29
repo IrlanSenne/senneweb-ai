@@ -384,6 +384,20 @@ footer {
   border-color: var(--accent);
   color: var(--accent);
 }
+.btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  padding: 0.9rem 1.6rem;
+  border-radius: 999px;
+  border: none;
+  background: #25d366;
+  color: #06210f;
+}
+.btn-whatsapp:hover {
+  background: #1ebe5a;
+}
 .edit-note {
   flex-basis: 100%;
   text-align: center;
