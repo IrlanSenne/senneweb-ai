@@ -61,6 +61,7 @@ class ChatOut(BaseModel):
     reply: str
     done: bool
     preview_url: str | None = None
+    field: str | None = None  # the brief field this turn's question is about
 
 
 class PublishIn(BaseModel):
@@ -98,7 +99,13 @@ def chat(body: ChatIn):
     preview_path = state.get("preview_path")
     preview_url = f"/previews/{Path(preview_path).name}" if preview_path else None
 
-    return ChatOut(thread_id=thread_id, reply=reply, done=bool(preview_path), preview_url=preview_url)
+    return ChatOut(
+        thread_id=thread_id,
+        reply=reply,
+        done=bool(preview_path),
+        preview_url=preview_url,
+        field=state.get("pending_field"),
+    )
 
 
 @app.post("/publish", response_model=PublishOut)

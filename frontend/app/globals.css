@@ -390,6 +390,67 @@ footer {
   font-size: 0.85rem;
   text-align: center;
 }
+
+.color-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.9rem;
+  padding: 0.9rem 0.9rem 0;
+  background: #0e1526;
+}
+.color-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.swatch-input {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--bg);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 0.3rem 0.6rem 0.3rem 0.3rem;
+}
+.swatch-input input[type="color"] {
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+}
+.swatch-input input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+  border-radius: 50%;
+}
+.swatch-input input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.swatch-input input[type="text"] {
+  width: 5.2rem;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  outline: none;
+}
+.color-confirm {
+  padding: 0.7rem 1.2rem !important;
+  font-size: 0.88rem;
+}
+@media (max-width: 480px) {
+  .color-picker-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
 @media (max-width: 860px) {
   .chathero .grid {
     grid-template-columns: 1fr;

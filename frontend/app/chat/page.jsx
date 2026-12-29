@@ -15,6 +15,9 @@ export default function ChatPage() {
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState(null);
   const [error, setError] = useState(null);
+  const [field, setField] = useState(null); // which brief field this turn asks about
+  const [color1, setColor1] = useState("#1e5fa8");
+  const [color2, setColor2] = useState("#f5a524");
 
   const started = useRef(false);
   const threadRef = useRef(null);
@@ -50,6 +53,7 @@ export default function ChatPage() {
         ...(text ? [{ who: "user", text }] : []),
         { who: "bot", text: data.reply },
       ]);
+      setField(data.field);
       if (data.done) {
         setDone(true);
         setPreviewUrl(data.preview_url);
@@ -66,6 +70,11 @@ export default function ChatPage() {
     if (!text || loading || done) return;
     setInput("");
     sendTurn(text);
+  }
+
+  function handleConfirmColors() {
+    if (loading || done) return;
+    sendTurn(`${color1}, ${color2}`);
   }
 
   async function handlePublish() {
@@ -143,20 +152,69 @@ export default function ChatPage() {
             </div>
 
             {!done ? (
-              <div className="chat-input">
-                <input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSend()}
-                  placeholder="Escreve a tua resposta..."
-                  aria-label="A tua resposta"
-                  disabled={loading}
-                  autoComplete="off"
-                />
-                <button onClick={handleSend} disabled={loading || !input.trim()}>
-                  Enviar
-                </button>
-              </div>
+              <>
+                {field === "colors" && (
+                  <div className="color-picker-row">
+                    <label className="color-field">
+                      <span>Cor principal</span>
+                      <span className="swatch-input">
+                        <input
+                          type="color"
+                          value={color1}
+                          onChange={(e) => setColor1(e.target.value)}
+                          aria-label="Cor principal"
+                        />
+                        <input
+                          type="text"
+                          value={color1}
+                          onChange={(e) => setColor1(e.target.value)}
+                          maxLength={7}
+                        />
+                      </span>
+                    </label>
+                    <label className="color-field">
+                      <span>Cor secundária</span>
+                      <span className="swatch-input">
+                        <input
+                          type="color"
+                          value={color2}
+                          onChange={(e) => setColor2(e.target.value)}
+                          aria-label="Cor secundária"
+                        />
+                        <input
+                          type="text"
+                          value={color2}
+                          onChange={(e) => setColor2(e.target.value)}
+                          maxLength={7}
+                        />
+                      </span>
+                    </label>
+                    <button
+                      className="btn btn-primary color-confirm"
+                      onClick={handleConfirmColors}
+                      disabled={loading}
+                    >
+                      Usar estas cores
+                    </button>
+                  </div>
+                )}
+                <div className="chat-input">
+                  <input
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleSend()}
+                    placeholder={
+                      field === "colors" ? "...ou escreve o nome das cores" : "Escreve a tua resposta..."
+                    }
+                    aria-label="A tua resposta"
+                    disabled={loading}
+                    autoComplete="off"
+                  />
+                  <button onClick={handleSend} disabled={loading || !input.trim()}>
+                    Enviar
+                  </button>
+                </div>
+              </>
             ) : (
               <div className="chat-done">
                 {previewUrl && (

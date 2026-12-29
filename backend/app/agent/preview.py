@@ -25,6 +25,16 @@ COLOR_HEX = {
     "turquesa": "#1aa6a6", "navy": "#17365d",
 }
 
+_HEX_RE = re.compile(r"^#?[0-9a-fA-F]{6}$")
+
+
+def _to_hex(color: str) -> str | None:
+    """A PT color name or a raw hex code -> "#rrggbb", or None if neither."""
+    c = color.strip()
+    if _HEX_RE.match(c):
+        return c if c.startswith("#") else f"#{c}"
+    return COLOR_HEX.get(c.lower())
+
 
 # ---- color helpers ---------------------------------------------------------
 def _rgb(h: str):
@@ -66,7 +76,7 @@ def _pick_accent(primary: str) -> str:
 
 
 def _palette(colors: list[str]) -> dict:
-    known = [COLOR_HEX[c.lower().strip()] for c in colors if c.lower().strip() in COLOR_HEX]
+    known = [h for c in colors if (h := _to_hex(c))]
     non_white = [c for c in known if c.lower() != "#ffffff"]
     primary = non_white[0] if non_white else "#1e5fa8"
     rest = [c for c in non_white if c != primary]
@@ -502,12 +512,19 @@ _DARK_WORDS = {"preto", "preta", "negro", "black", "escuro", "escura", "navy",
 
 
 def _pick_theme(colors: list[str]) -> str:
-    """Dark premium by default; light when the client picked soft/pastel colours."""
-    text = " ".join(_norm(c) for c in colors)
+    """Dark premium by default; light when the client picked soft/pastel colours
+    (by name) or, for hex input, a visibly light primary color."""
+    named = [c for c in colors if not _HEX_RE.match(c.strip())]
+    text = " ".join(_norm(c) for c in named)
     if any(w in text for w in _DARK_WORDS):
         return "dark"
     if any(w in text for w in _LIGHT_WORDS):
         return "light"
+    hexes = [h for c in colors if (h := _to_hex(c)) and h.lower() != "#ffffff"]
+    if hexes:
+        r, g, b = _rgb(hexes[0])
+        luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+        return "light" if luminance > 0.75 else "dark"
     return "dark"
 
 
@@ -645,7 +662,11 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
         f"--bg-blur:{t['blur']};--line:{t['line']};--ink:{t['ink']};--muted:{t['muted']};"
         f"--heading:{t['heading']};--ghost-bg:{t['ghost_bg']};--ghost-bg-h:{t['ghost_bgh']};"
         f"--ghost-bd:{t['ghost_bd']};--img-bd:{t['img_bd']};"
-        f"--accent:{accent};--accent-d:{pal['primary_d']};--accent-ink:{_readable(accent)};"
+        # --accent-d is the brand mark + CTA band gradient's 2nd stop: the
+        # client's chosen secondary color when they gave one, else a curated
+        # contrasting pop color (see _pick_accent) — never a flat darkened
+        # primary, so a 2-color brand actually shows up in the design.
+        f"--accent:{accent};--accent-d:{pal['accent']};--accent-ink:{_readable(accent)};"
         f"--accent-soft:rgba({r},{g},{b},.14);--accent-line:rgba({r},{g},{b},.32);"
         f"--accent-glow:rgba({r},{g},{b},.22);}}"
         + BIG_CSS
