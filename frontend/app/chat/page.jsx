@@ -18,7 +18,7 @@ export default function ChatPage() {
 
   const started = useRef(false);
   const threadRef = useRef(null);
-  const msgsEndRef = useRef(null);
+  const msgsRef = useRef(null);
 
   useEffect(() => {
     if (started.current) return;
@@ -27,7 +27,10 @@ export default function ChatPage() {
   }, []);
 
   useEffect(() => {
-    msgsEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll only the chat's own message list, never the page — scrollIntoView
+    // would also drag the whole page down to follow it.
+    const el = msgsRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [messages, loading]);
 
   async function sendTurn(text) {
@@ -105,8 +108,8 @@ export default function ChatPage() {
               Cria o teu site <span className="hl">a conversar</span> connosco.
             </h1>
             <p className="lead">
-              Responde a algumas perguntas ao nosso assistente e vê a tua
-              pré-visualização a aparecer aqui mesmo, em tempo real.
+              Responde a algumas perguntas ao nosso assistente e recebe uma
+              pré-visualização real do teu site, pronta para aprovares.
             </p>
             <div className="pts">
               <span>
@@ -130,14 +133,13 @@ export default function ChatPage() {
               </div>
             </div>
 
-            <div className="msgs">
+            <div className="msgs" ref={msgsRef}>
               {messages.map((m, i) => (
                 <div key={i} className={`msg ${m.who}`}>
                   {m.text}
                 </div>
               ))}
               {loading && <div className="msg bot typing">a escrever…</div>}
-              <div ref={msgsEndRef} />
             </div>
 
             {!done ? (
@@ -157,6 +159,11 @@ export default function ChatPage() {
               </div>
             ) : (
               <div className="chat-done">
+                {previewUrl && (
+                  <a className="btn btn-ghost-chat" href={`${API}${previewUrl}`} target="_blank" rel="noopener noreferrer">
+                    Ver pré-visualização
+                  </a>
+                )}
                 {!publishedUrl ? (
                   <button className="btn btn-primary" onClick={handlePublish} disabled={publishing}>
                     {publishing ? "A publicar..." : "Aprovar e publicar o meu site"}
@@ -173,17 +180,6 @@ export default function ChatPage() {
       </section>
 
       {error && <p className="chat-error">{error}</p>}
-
-      {previewUrl && (
-        <section className="preview-sec">
-          <div className="wrap">
-            <span className="eyebrow section-eyebrow">Pré-visualização em direto</span>
-            <div className="preview-card">
-              <iframe src={`${API}${previewUrl}`} title="Pré-visualização do site" />
-            </div>
-          </div>
-        </section>
-      )}
 
       <section className="pricing">
         <div className="wrap">

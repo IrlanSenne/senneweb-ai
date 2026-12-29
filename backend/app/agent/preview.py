@@ -613,7 +613,7 @@ def render_html(brief: dict, kit: dict, content: dict) -> str:
             f'target="_blank" rel="noopener">{WA_SVG} Falar no WhatsApp</a>'
         )
     if phone_digits:
-        actions += f'<a class="cbtn" href="tel:{esc(phone_digits)}">{_icon("phone", 20)} Ligar {esc(phone)}</a>'
+        actions += f'<a class="cbtn" href="tel:{esc(phone_digits)}">{_icon("phone", 20)} Contactar</a>'
     if email:
         actions += f'<a class="cbtn ghost" href="mailto:{esc(email)}">{_icon("mail", 20)} Enviar email</a>'
     contact_block = (
