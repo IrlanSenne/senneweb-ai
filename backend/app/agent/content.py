@@ -31,7 +31,7 @@ class PageContent(BaseModel):
     cta: str = Field(description="Short call-to-action button text")
 
 
-def write_page(brief: dict, kit: dict, page: str) -> dict:
+def write_page(brief: dict, kit: dict, page: str, feedback: str | None = None) -> dict:
     """Generate the content for one page as a fixed structure.
 
     Every page (including "about") is LLM-written under the same hard rule:
@@ -39,6 +39,10 @@ def write_page(brief: dict, kit: dict, page: str) -> dict:
     For "about" specifically we additionally steer the LLM to write generic,
     persuasive mission/values copy instead of a placeholder asking the client
     to fill it in themselves — it should read like a real, usable section.
+
+    `feedback`: an optional client correction when re-generating this page
+    through the post-interview edit flow (e.g. "fala mais da entrega ao
+    domicílio"). None on the first, normal generation.
     """
     llm = get_llm().with_structured_output(PageContent)
     services = ", ".join(brief.get("services") or [])
@@ -67,6 +71,11 @@ def write_page(brief: dict, kit: dict, page: str) -> dict:
         "e verdadeiros para este tipo de negócio e serviços.\n"
         "Devolve um título, um subtítulo, 2 a 3 secções (cabeçalho + texto) "
         "e uma call-to-action curta."
+        + (
+            f'\nO cliente pediu esta alteração a uma versão anterior desta página: '
+            f'"{feedback}". Escreve a página já com isso em conta.'
+            if feedback else ""
+        )
     )
     result: PageContent = llm.invoke(prompt)
     return result.model_dump()

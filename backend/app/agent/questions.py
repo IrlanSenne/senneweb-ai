@@ -72,6 +72,39 @@ QUESTIONS: dict[str, dict] = {
 COLOR_PALETTES = {1: ["azul", "branco"], 2: ["verde", "bege"], 3: ["preto", "dourado"]}
 DEFAULT_PAGES = ["Início", "Serviços", "Sobre", "Contacto"]
 
+# Post-interview edit menu: fixed extra targets (besides the client's own
+# pages) and how their labels map to a brief field. "Serviços" as a page
+# name maps here too (see resolve_edit_target) instead of to "page:Serviços".
+EDIT_MENU_EXTRAS = ["Cores", "Telefone", "Email", "Botão de WhatsApp"]
+_EDIT_EXTRA_FIELDS = {
+    "cores": "colors",
+    "telefone": "phone",
+    "email": "email",
+    "botão de whatsapp": "wants_whatsapp",
+    "botao de whatsapp": "wants_whatsapp",
+}
+
+
+def resolve_edit_target(answer: str, menu_labels: list[str]) -> str:
+    """Map the client's answer to the edit menu into a target key.
+
+    A target is either a brief field ("colors", "services", "phone", "email",
+    "wants_whatsapp") or "page:<Name>" for a page whose content has no
+    dedicated field (Início, Sobre, Contacto, ...) and is edited by feedback.
+    """
+    choice = parse_choice(answer, menu_labels)
+    if choice:
+        label = menu_labels[choice - 1]
+    else:
+        low = answer.strip().lower()
+        label = next((l for l in menu_labels if l.lower() in low or low in l.lower()), menu_labels[0])
+    key = _EDIT_EXTRA_FIELDS.get(label.lower())
+    if key:
+        return key
+    if label.lower() in ("serviços", "servicos"):
+        return "services"
+    return f"page:{label}"
+
 # Niche-tailored examples shown in the "services" question label.
 SERVICE_EXAMPLES = {
     "health": "ex: implantes, limpezas, branqueamento",

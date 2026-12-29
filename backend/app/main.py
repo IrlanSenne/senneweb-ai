@@ -62,6 +62,7 @@ class ChatOut(BaseModel):
     done: bool
     preview_url: str | None = None
     field: str | None = None  # the brief field this turn's question is about
+    editing: bool = False     # mid a post-preview edit exchange (see graph.py)
 
 
 class PublishIn(BaseModel):
@@ -105,6 +106,7 @@ def chat(body: ChatIn):
         done=bool(preview_path),
         preview_url=preview_url,
         field=state.get("pending_field"),
+        editing=bool(state.get("edit_target") or state.get("edit_awaiting_menu")),
     )
 
 

@@ -13,7 +13,18 @@ Flow (one turn per invoke):
 
 The CODE owns the flow and the capture; no LLM is used here on purpose (see
 questions.py). State persists across invokes via the checkpointer.
+
+Post-interview edit flow (once a preview exists): the client sends the
+EDIT_SENTINEL message (the frontend's "Editar" button) to branch off the
+normal flow — capture() detects it and `edit_next` tells route() which of
+three extra nodes to run next, each ending the turn at END same as `ask`:
+
+    capture --sentinel--> offer_edit_menu --END        ("o que queres mudar?")
+    capture --menu answer--> ask_edit_value --END       (asks about that one thing)
+    capture --value answer--> apply_edit --END          (regenerates + rebuilds)
 """
+
+EDIT_SENTINEL = "__EDIT__"
 from typing import Annotated, TypedDict
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
@@ -38,6 +49,12 @@ class InterviewState(TypedDict):
     content: dict | None        # LLM-written content, keyed by page name
     preview_path: str | None    # path to the rendered HTML preview
 
+    # Post-interview edit flow (see module docstring).
+    edit_awaiting_menu: bool          # just asked "what do you want to edit?"
+    edit_target: str | None           # brief field, or "page:<Name>" for free-text feedback
+    edit_feedback: str | None         # raw text for a "page:<Name>" target
+    edit_next: str | None             # routing hint capture() leaves for route()
+
 
 def _last_human(messages: list[AnyMessage]) -> str:
     for msg in reversed(messages):
@@ -47,11 +64,50 @@ def _last_human(messages: list[AnyMessage]) -> str:
 
 
 def capture(state: InterviewState) -> dict:
+    last = _last_human(state["messages"])
+
+    # Edit flow branches first (see module docstring); each leaves `edit_next`
+    # so route() knows which of the three extra nodes to run.
+    if (
+        state.get("preview_path")
+        and not state.get("edit_target")
+        and not state.get("edit_awaiting_menu")
+        and last.strip() == EDIT_SENTINEL
+    ):
+        return {"edit_next": "offer_edit_menu"}
+
+    if state.get("edit_awaiting_menu"):
+        target = Q.resolve_edit_target(last, state.get("pending_options") or [])
+        return {
+            "edit_target": target,
+            "edit_awaiting_menu": False,
+            "pending_options": [],
+            "edit_next": "ask_edit_value",
+        }
+
+    if state.get("edit_target"):
+        target = state["edit_target"]
+        if target.startswith("page:"):
+            return {"edit_feedback": last, "edit_next": "apply_edit"}
+        brief = dict(state["brief"])
+        brief[target] = Q.capture_answer(target, last, state.get("pending_options") or [])
+        return {"brief": brief, "pending_field": None, "edit_next": "apply_edit"}
+
+    # Stray message once the preview is ready and no edit is in progress (the
+    # normal UI can't produce this — it hides the free-text input — but an
+    # unexpected extra request shouldn't echo the client's own text back).
+    if state.get("preview_path"):
+        return {
+            "messages": [AIMessage(content='Para editar alguma coisa, usa o botão "Editar". 👆')],
+            "edit_next": "noop",
+        }
+
+    # Normal interview capture.
     brief = dict(state.get("brief") or empty_brief())
     field = state.get("pending_field")
     if field:  # nothing to capture on the very first turn
-        brief[field] = Q.capture_answer(field, _last_human(state["messages"]), state.get("pending_options") or [])
-    return {"brief": brief, "pending_field": None, "pending_options": []}
+        brief[field] = Q.capture_answer(field, last, state.get("pending_options") or [])
+    return {"brief": brief, "pending_field": None, "pending_options": [], "edit_next": None}
 
 
 def ask(state: InterviewState) -> dict:
@@ -110,8 +166,73 @@ def build_preview(state: InterviewState) -> dict:
     return {"preview_path": str(path), "messages": [AIMessage(content=summary)]}
 
 
+def offer_edit_menu(state: InterviewState) -> dict:
+    labels = list(state["brief"].get("pages") or []) + Q.EDIT_MENU_EXTRAS
+    lines = ["O que gostarias de mudar? 🛠️"]
+    lines += [f"{i}) {label}" for i, label in enumerate(labels, 1)]
+    return {
+        "messages": [AIMessage(content="\n".join(lines))],
+        "pending_options": labels,
+        "edit_awaiting_menu": True,
+    }
+
+
+def ask_edit_value(state: InterviewState) -> dict:
+    target = state["edit_target"]
+    if target.startswith("page:"):
+        page = target[len("page:"):]
+        lines = [f'O que gostarias de mudar na página "{page}"? Escreve livremente.']
+        options: list[str] = []
+    else:
+        spec = Q.QUESTIONS[target]
+        lines = [spec["intro"]]
+        lines += [f"{i}) {o}" for i, o in enumerate(spec["options"], 1)]
+        hint = spec["free_hint"]
+        if target == "services":  # tailor the examples to the business niche, like ask()
+            niche = T.choose_kit(state["brief"].get("business_type") or "")["niche"]
+            hint = Q.SERVICE_EXAMPLES.get(niche, hint)
+        if hint:
+            lines.append(f"({hint})")
+        options = spec["options"]
+    return {
+        "messages": [AIMessage(content="\n".join(lines))],
+        "pending_field": None if target.startswith("page:") else target,
+        "pending_options": options,
+    }
+
+
+def apply_edit(state: InterviewState) -> dict:
+    target = state["edit_target"]
+    brief, kit, content = state["brief"], state["template"], dict(state["content"])
+
+    if target == "services":  # global context: every page's text may depend on it
+        content = {page: C.write_page(brief, kit, page) for page in brief["pages"]}
+    elif target.startswith("page:"):
+        page = target[len("page:"):]
+        content[page] = C.write_page(brief, kit, page, feedback=state.get("edit_feedback") or "")
+    # else: colors/phone/email/wants_whatsapp feed the template directly, no LLM re-run needed
+
+    path = P.build(brief, kit, content)
+    summary = "Feito, atualizei isso! 🔁\n🔗 A tua pré-visualização está atualizada aqui em baixo 👇"
+    return {
+        "content": content,
+        "preview_path": str(path),
+        "messages": [AIMessage(content=summary)],
+        "edit_target": None,
+        "edit_awaiting_menu": False,
+        "edit_feedback": None,
+    }
+
+
+def noop(state: InterviewState) -> dict:
+    return {}
+
+
 def route(state: InterviewState) -> str:
-    """Conditional edge: the brief decides whether we advance or keep asking."""
+    """Conditional edge: edit-flow hint first, else the brief decides."""
+    hint = state.get("edit_next")
+    if hint:
+        return hint
     return "choose_template" if is_complete(state["brief"]) else "ask"
 
 
@@ -122,13 +243,28 @@ def build_graph():
     g.add_node("choose_template", choose_template)
     g.add_node("generate_content", generate_content)
     g.add_node("build_preview", build_preview)
+    g.add_node("offer_edit_menu", offer_edit_menu)
+    g.add_node("ask_edit_value", ask_edit_value)
+    g.add_node("apply_edit", apply_edit)
+    g.add_node("noop", noop)
 
     g.add_edge(START, "capture")
-    g.add_conditional_edges("capture", route, {"ask": "ask", "choose_template": "choose_template"})
+    g.add_conditional_edges("capture", route, {
+        "ask": "ask",
+        "choose_template": "choose_template",
+        "offer_edit_menu": "offer_edit_menu",
+        "ask_edit_value": "ask_edit_value",
+        "apply_edit": "apply_edit",
+        "noop": "noop",
+    })
     g.add_edge("ask", END)
     g.add_edge("choose_template", "generate_content")
     g.add_edge("generate_content", "build_preview")
     g.add_edge("build_preview", END)
+    g.add_edge("offer_edit_menu", END)
+    g.add_edge("ask_edit_value", END)
+    g.add_edge("apply_edit", END)
+    g.add_edge("noop", END)
 
     # Checkpointer keeps state (messages + brief) between invokes per thread_id.
     return g.compile(checkpointer=_make_checkpointer())
