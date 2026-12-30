@@ -467,6 +467,22 @@ footer {
   padding: 0.7rem 1.2rem !important;
   font-size: 0.88rem;
 }
+.color-field input[type="file"] {
+  font-size: 0.78rem;
+  color: var(--muted);
+  max-width: 13rem;
+}
+.color-field input[type="file"]::file-selector-button {
+  background: var(--bg);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.35rem 0.7rem;
+  margin-right: 0.5rem;
+  cursor: pointer;
+}
 @media (max-width: 480px) {
   .color-picker-row {
     flex-direction: column;

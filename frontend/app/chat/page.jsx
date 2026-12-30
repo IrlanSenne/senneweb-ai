@@ -63,6 +63,8 @@ export default function ChatPage() {
   const [color1, setColor1] = useState("#1e5fa8");
   const [color2, setColor2] = useState("#f5a524");
   const [market, setMarket] = useState("pt");
+  const [logoFile, setLogoFile] = useState(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
 
   const started = useRef(false);
   const threadRef = useRef(null);
@@ -89,9 +91,15 @@ export default function ChatPage() {
         typingPreparing: "preparando seu site…",
         typingWriting: "escrevendo…",
         colorsPlaceholder: "...ou escreva o nome das cores",
+        logoPlaceholder: "...ou escreva as cores, se preferir não enviar logo agora",
         inputPlaceholder: "Escreva sua resposta...",
         inputAriaLabel: "Sua resposta",
         useColors: "Usar essas cores",
+        logoLabel: "Seu logotipo",
+        sendLogo: "Enviar logotipo",
+        sendingLogo: "Enviando...",
+        logoSentMsg: "Enviei meu logotipo.",
+        logoError: "Não consegui enviar o logotipo. Tente novamente.",
         send: "Enviar",
         viewPreview: "Ver pré-visualização",
         waMessage: (url) =>
@@ -136,9 +144,15 @@ export default function ChatPage() {
         typingPreparing: "a preparar o teu site…",
         typingWriting: "a escrever…",
         colorsPlaceholder: "...ou escreve o nome das cores",
+        logoPlaceholder: "...ou escreve as cores, se preferires não enviar logótipo agora",
         inputPlaceholder: "Escreve a tua resposta...",
         inputAriaLabel: "A tua resposta",
         useColors: "Usar estas cores",
+        logoLabel: "O teu logótipo",
+        sendLogo: "Enviar logótipo",
+        sendingLogo: "A enviar...",
+        logoSentMsg: "Enviei o meu logótipo.",
+        logoError: "Não consegui enviar o logótipo. Tenta novamente.",
         send: "Enviar",
         viewPreview: "Ver pré-visualização",
         waMessage: (url) =>
@@ -243,6 +257,28 @@ export default function ChatPage() {
   function handleConfirmColors() {
     if (loading || done) return;
     sendTurn(`${color1}, ${color2}`);
+  }
+
+  async function handleUploadLogo() {
+    if (!logoFile || loading || uploadingLogo || !threadRef.current) return;
+    setUploadingLogo(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("thread_id", threadRef.current);
+      form.append("file", logoFile);
+      const res = await fetch(`${API}/upload-logo`, { method: "POST", body: form });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error((data && data.detail) || copy.logoError);
+      }
+      setLogoFile(null);
+      setUploadingLogo(false);
+      sendTurn(copy.logoSentMsg);
+    } catch (e) {
+      setError(e.message);
+      setUploadingLogo(false);
+    }
   }
 
   async function handlePublish() {
@@ -365,12 +401,38 @@ export default function ChatPage() {
                     </button>
                   </div>
                 )}
+                {field === "logo" && (
+                  <div className="color-picker-row">
+                    <label className="color-field" style={{ flex: 1 }}>
+                      <span>{copy.logoLabel}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+                        disabled={uploadingLogo}
+                      />
+                    </label>
+                    <button
+                      className="btn btn-primary color-confirm"
+                      onClick={handleUploadLogo}
+                      disabled={!logoFile || loading || uploadingLogo}
+                    >
+                      {uploadingLogo ? copy.sendingLogo : copy.sendLogo}
+                    </button>
+                  </div>
+                )}
                 <div className="chat-input">
                   <input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleSend()}
-                    placeholder={field === "colors" ? copy.colorsPlaceholder : copy.inputPlaceholder}
+                    placeholder={
+                      field === "colors"
+                        ? copy.colorsPlaceholder
+                        : field === "logo"
+                        ? copy.logoPlaceholder
+                        : copy.inputPlaceholder
+                    }
                     aria-label={copy.inputAriaLabel}
                     disabled={loading}
                     autoComplete="off"

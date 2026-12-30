@@ -55,6 +55,11 @@ QUESTIONS: dict[str, dict] = {
         "options": ["Já tenho logótipo e textos", "Criem tudo por mim"],
         "free_hint": "",
     },
+    "logo": {
+        "intro": "Pode enviar o seu logótipo? 🖼️ Vamos colocá-lo no site e usar as cores dele automaticamente.",
+        "options": [],
+        "free_hint": "ou, se preferir não enviar agora, escreva as cores que quer",
+    },
     "phone": {
         "intro": "Qual o telemóvel de contacto? (aparece no rodapé do site)",
         "options": [],
@@ -113,6 +118,11 @@ QUESTIONS_BR: dict[str, dict] = {
         "intro": "Você já tem logotipo e textos, ou a gente cria tudo pra você?",
         "options": ["Já tenho logotipo e textos", "Criem tudo pra mim"],
         "free_hint": "",
+    },
+    "logo": {
+        "intro": "Pode enviar seu logotipo? 🖼️ A gente coloca ele no site e usa as cores dele automaticamente.",
+        "options": [],
+        "free_hint": "ou, se preferir não enviar agora, escreva as cores que você quer",
     },
     "phone": {
         "intro": "Qual o telefone de contato? (aparece no rodapé do site)",

@@ -14,21 +14,35 @@ Routes:
   POST /publish             — push the generated preview to WordPress as a
                               public page (the "site preview" the client can
                               open and approve).
+  POST /upload-logo         — client's own logo, when the interview reaches
+                              the "logo" field (has_content=True): validates
+                              it, extracts its brand colors into the brief and
+                              serves it back for the preview to embed.
 """
+import os
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 
+from app.agent import logo as L
 from app.agent import wp
 from app.agent.graph import build_graph
 from app.agent.preview import PREVIEW_DIR
 
 graph = build_graph()
+
+# Render sets RENDER_EXTERNAL_URL automatically for a web service; local dev
+# has neither, so it falls back to the FastAPI dev server's own address. Used
+# to build an absolute URL for an uploaded logo (the HTML preview it's
+# embedded in is served from a different origin — WordPress's proxy).
+BACKEND_PUBLIC_URL = (
+    os.environ.get("BACKEND_PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "http://localhost:8000"
+).rstrip("/")
 
 app = FastAPI(title="senneweb-ai backend", version="0.1.0")
 
@@ -49,6 +63,9 @@ app.add_middleware(
 
 PREVIEW_DIR.mkdir(exist_ok=True)
 app.mount("/previews", StaticFiles(directory=str(PREVIEW_DIR)), name="previews")
+
+L.LOGO_DIR.mkdir(exist_ok=True)
+app.mount("/logos", StaticFiles(directory=str(L.LOGO_DIR)), name="logos")
 
 
 class ChatIn(BaseModel):
@@ -72,6 +89,11 @@ class PublishIn(BaseModel):
 
 class PublishOut(BaseModel):
     url: str
+
+
+class LogoOut(BaseModel):
+    colors: list[str]
+    logo_url: str
 
 
 @app.get("/health")
@@ -116,6 +138,40 @@ def chat(body: ChatIn):
         field=state.get("pending_field"),
         editing=bool(state.get("edit_target") or state.get("edit_awaiting_menu")),
     )
+
+
+@app.post("/upload-logo", response_model=LogoOut)
+async def upload_logo(thread_id: str = Form(...), file: UploadFile = File(...)):
+    """Called when the interview is waiting on the "logo" field (field=="logo"
+    in /chat's response). Validates the image, extracts its brand colors
+    straight into the brief, and writes brief["logo_url"] so preview.py can
+    render the real logo instead of the auto-generated niche mark.
+
+    This sets state directly (not via graph.invoke) because an upload isn't a
+    chat message: it clears pending_field itself, so the next ordinary /chat
+    call just continues the interview from wherever is_complete() picks up.
+    """
+    config = {"configurable": {"thread_id": thread_id}}
+    snapshot = graph.get_state(config).values
+    if not snapshot:
+        raise HTTPException(400, "Conversa inválida ou expirada. Recarregue a página.")
+
+    data = await file.read()
+    ok, message = L.validate(data, file.filename or "")
+    if not ok:
+        raise HTTPException(400, message)
+
+    path = L.save(thread_id, data, file.filename or "")
+    colors = L.extract_colors(path)
+    logo_url = f"{BACKEND_PUBLIC_URL}/logos/{path.name}"
+
+    brief = dict(snapshot["brief"])
+    brief["colors"] = colors
+    brief["logo_path"] = str(path)
+    brief["logo_url"] = logo_url
+    graph.update_state(config, {"brief": brief, "pending_field": None, "pending_options": []})
+
+    return LogoOut(colors=colors, logo_url=logo_url)
 
 
 @app.post("/publish", response_model=PublishOut)
