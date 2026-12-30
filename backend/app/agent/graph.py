@@ -114,10 +114,16 @@ def capture(state: InterviewState) -> dict:
         # "logo" isn't a real brief field (it's an upload, handled by
         # POST /upload-logo, which already clears pending_field once it sets
         # brief["colors"]/["logo_url"] directly) — if we land HERE with it
-        # still pending, the client typed instead of uploading, so fall back
-        # to treating that text as the colors answer, same as a normal client.
-        cap_field = "colors" if field == "logo" else field
-        brief[cap_field] = Q.capture_answer(cap_field, last, state.get("pending_options") or [], market)
+        # still pending, the client typed instead of uploading. Only accept
+        # that text as a colors answer when it actually names real colors
+        # ("azul, cinza" / "#1e5fa8") — anything else ("vou enviar", "ok"...)
+        # must NOT silently skip the upload, so just re-ask for the logo.
+        if field == "logo":
+            tokens = Q.parse_list(last)
+            if P.has_recognizable_color(tokens):
+                brief["colors"] = Q.capture_answer("colors", last, [], market)
+        else:
+            brief[field] = Q.capture_answer(field, last, state.get("pending_options") or [], market)
     return {"brief": brief, "pending_field": None, "pending_options": [], "edit_next": None}
 
 

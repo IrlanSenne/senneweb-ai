@@ -36,6 +36,14 @@ def _to_hex(color: str) -> str | None:
     return COLOR_HEX.get(c.lower())
 
 
+def has_recognizable_color(tokens: list[str]) -> bool:
+    """True if at least one token is a real color (hex or known PT name) —
+    used by graph.py to tell an actual colors answer apart from the client
+    just typing something ("vou enviar", "ok"...) while a logo upload is
+    pending, which must NOT be swallowed as a colors answer."""
+    return any(_to_hex(t) for t in tokens)
+
+
 # ---- color helpers ---------------------------------------------------------
 def _rgb(h: str):
     h = h.lstrip("#")
