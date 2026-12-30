@@ -937,7 +937,14 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
     phone_digits = re.sub(r"\D", "", phone)
     wants_wa = bool(brief.get("wants_whatsapp")) and bool(phone_digits)
     niche = kit.get("niche", "generic")
-    logo_mark = _niche_svg(niche, 19, "#fff")
+    logo_url = (brief.get("logo_url") or "").strip()
+    # The client's own uploaded logo, when there is one (see agent/logo.py +
+    # POST /upload-logo); otherwise the auto-generated niche mark, same as always.
+    logo_mark = (
+        f'<img src="{esc(logo_url)}" alt="" '
+        'style="width:100%;height:100%;object-fit:contain;border-radius:10px">'
+        if logo_url else _niche_svg(niche, 19, "#fff")
+    )
     hero_img = IMG.hero_image_url(niche, brief["name"])
     h_title, h_sub, h_cta = hero_copy(niche, name, market)
 
