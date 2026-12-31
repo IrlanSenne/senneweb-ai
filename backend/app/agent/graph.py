@@ -28,6 +28,7 @@ EDIT_SENTINEL = "__EDIT__"
 from typing import Annotated, TypedDict
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import START, END, StateGraph
 from langgraph.graph.message import add_messages
@@ -38,7 +39,7 @@ from app.agent import preview as P
 from app.agent import questions as Q
 from app.agent import templates as T
 from app.agent.brief import empty_brief, first_missing, is_complete
-from app.config import settings
+from app.config import BACKEND_PUBLIC_URL, settings
 
 # TLDs tried when the client doesn't type one themselves, per market — only
 # .pt/.com (resp. .com.br/.com): the client explicitly asked never to be
@@ -362,13 +363,14 @@ def generate_content(state: InterviewState) -> dict:
     return {"content": content}
 
 
-def build_preview(state: InterviewState) -> dict:
+def build_preview(state: InterviewState, config: RunnableConfig) -> dict:
     # Guard: build once; later turns just keep showing the same link.
     if state.get("preview_path"):
         return {}
     b, kit, content = state["brief"], state["template"], state["content"]
     market = state.get("market", "pt")
-    path = P.build(b, kit, content, market)
+    thread_id = config["configurable"]["thread_id"]
+    path = P.build(b, kit, content, market, thread_id=thread_id, api_base=BACKEND_PUBLIC_URL)
 
     if b.get("domain"):
         domain_line = f"• Domínio: {b['domain']} (disponível ✅)\n"
@@ -452,7 +454,7 @@ def ask_edit_value(state: InterviewState) -> dict:
     }
 
 
-def apply_edit(state: InterviewState) -> dict:
+def apply_edit(state: InterviewState, config: RunnableConfig) -> dict:
     target = state["edit_target"]
     brief, kit, content = state["brief"], state["template"], dict(state["content"])
     market = state.get("market", "pt")
@@ -466,7 +468,8 @@ def apply_edit(state: InterviewState) -> dict:
         )
     # else: colors/phone/email/wants_whatsapp feed the template directly, no LLM re-run needed
 
-    path = P.build(brief, kit, content, market)
+    thread_id = config["configurable"]["thread_id"]
+    path = P.build(brief, kit, content, market, thread_id=thread_id, api_base=BACKEND_PUBLIC_URL)
     summary = (
         "Pronto, atualizei isso! 🔁\n🔗 Sua pré-visualização está atualizada aqui embaixo 👇"
         if market == "br"

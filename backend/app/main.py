@@ -35,6 +35,7 @@ Routes:
                               pick up the published_url once the webhook
                               above has run (it's asynchronous).
 """
+import copy
 import os
 import uuid
 from pathlib import Path
@@ -47,6 +48,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel
 import stripe
 
+from app.config import BACKEND_PUBLIC_URL
 from app.agent import hostinger as H
 from app.agent import logo as L
 from app.agent import payments as PAY
@@ -57,14 +59,6 @@ from app.agent.graph import build_graph
 from app.agent.preview import PREVIEW_DIR
 
 graph = build_graph()
-
-# Render sets RENDER_EXTERNAL_URL automatically for a web service; local dev
-# has neither, so it falls back to the FastAPI dev server's own address. Used
-# to build an absolute URL for an uploaded logo (the HTML preview it's
-# embedded in is served from a different origin — WordPress's proxy).
-BACKEND_PUBLIC_URL = (
-    os.environ.get("BACKEND_PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "http://localhost:8000"
-).rstrip("/")
 
 # Where Stripe Checkout sends the client back after paying (or cancelling).
 FRONTEND_PUBLIC_URL = (os.environ.get("FRONTEND_PUBLIC_URL") or "https://app.senneweb.online").rstrip("/")
@@ -111,7 +105,10 @@ def get_preview(filename: str):
         vals = item.checkpoint.get("channel_values", {})
         pp = vals.get("preview_path")
         if pp and Path(pp).stem == stem and vals.get("brief") and vals.get("template") and vals.get("content"):
-            rebuilt = P.build(vals["brief"], vals["template"], vals["content"], vals.get("market", "pt"))
+            rebuilt = P.build(
+                vals["brief"], vals["template"], vals["content"], vals.get("market", "pt"),
+                thread_id=tid, api_base=BACKEND_PUBLIC_URL,
+            )
             return FileResponse(rebuilt, media_type="text/html")
 
     raise HTTPException(404, "Esta pré-visualização já não está disponível.")
@@ -177,6 +174,18 @@ class CheckoutStatusOut(BaseModel):
 class LogoOut(BaseModel):
     colors: list[str]
     logo_url: str
+
+
+class SaveEditsIn(BaseModel):
+    thread_id: str
+    # {"<page>.title": "...", "<page>.sections.0.heading": "...", ...} —
+    # exactly the data-sw-key -> text pairs the preview's inline editor
+    # collects; see agent/preview.py's INLINE_EDITOR_TEMPLATE.
+    edits: dict[str, str]
+
+
+class SaveEditsOut(BaseModel):
+    preview_url: str
 
 
 class PhotosOut(BaseModel):
@@ -333,7 +342,10 @@ async def upload_photos(thread_id: str = Form(...), files: list[UploadFile] = Fi
 
     if snapshot.get("preview_path"):  # mid post-preview edit: rebuild now, close the edit
         market = snapshot.get("market", "pt")
-        path = P.build(brief, snapshot["template"], snapshot["content"], market)
+        path = P.build(
+            brief, snapshot["template"], snapshot["content"], market,
+            thread_id=thread_id, api_base=BACKEND_PUBLIC_URL,
+        )
         summary = (
             "Pronto, atualizei suas fotos! 🔁\n🔗 Sua pré-visualização está atualizada aqui embaixo 👇"
             if market == "br"
@@ -348,6 +360,52 @@ async def upload_photos(thread_id: str = Form(...), files: list[UploadFile] = Fi
         graph.update_state(config, {"brief": brief, "pending_field": None, "pending_options": []})
 
     return PhotosOut(photo_urls=urls)
+
+
+def _apply_content_edit(content: dict, key: str, value: str) -> None:
+    """Merge one data-sw-key -> text pair into `content` (mutates it) —
+    keys are exactly "<page>.title" / "<page>.subtitle" / "<page>.cta" /
+    "<page>.sections.<i>.heading" / "<page>.sections.<i>.body", as tagged in
+    agent/preview.py's render_html. Silently ignored if the page/index no
+    longer exists (content was regenerated since the editor page loaded)."""
+    page, _, rest = key.partition(".")
+    page_content = content.get(page)
+    if not page_content:
+        return
+    if rest in ("title", "subtitle", "cta"):
+        page_content[rest] = value
+        return
+    parts = rest.split(".")
+    if len(parts) == 3 and parts[0] == "sections" and parts[2] in ("heading", "body"):
+        try:
+            idx = int(parts[1])
+            page_content["sections"][idx][parts[2]] = value
+        except (ValueError, IndexError):
+            pass
+
+
+@app.post("/save-edits", response_model=SaveEditsOut)
+def save_edits(body: SaveEditsIn):
+    """Persist the preview's inline-editor changes into the thread's actual
+    content, then rebuild the preview file — so whenever /publish or the
+    Stripe webhook runs next, the published site already carries them."""
+    config = {"configurable": {"thread_id": body.thread_id}}
+    snapshot = graph.get_state(config).values
+    if not snapshot or not snapshot.get("preview_path"):
+        raise HTTPException(400, "Esta conversa ainda não tem uma pré-visualização pronta.")
+
+    content = copy.deepcopy(snapshot["content"])
+    for key, value in body.edits.items():
+        _apply_content_edit(content, key, value)
+
+    market = snapshot.get("market", "pt")
+    path = P.build(
+        snapshot["brief"], snapshot["template"], content, market,
+        thread_id=body.thread_id, api_base=BACKEND_PUBLIC_URL,
+    )
+    graph.update_state(config, {"content": content, "preview_path": str(path)})
+    preview_url = f"https://senneweb.online/preview-{path.stem}"
+    return SaveEditsOut(preview_url=preview_url)
 
 
 def _ensure_preview_file(snapshot: dict) -> Path:

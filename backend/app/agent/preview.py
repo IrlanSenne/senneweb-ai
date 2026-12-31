@@ -685,12 +685,18 @@ WA_SVG = (
 
 
 # Lightweight inline WYSIWYG for the client reviewing their own preview: a
-# floating "Editar" button reveals a pencil beside every visible text block;
-# clicking a pencil makes just that block editable in place. This is
-# visual-only for now (no save-to-backend yet) and must be stripped before a
-# page is published to WordPress (see wp.py's _page_content_from_file) — once
-# the site is live, self-editing stops per the support-only business rule.
-INLINE_EDITOR = """
+# floating "Editar" button reveals a pencil beside every text block that is
+# actually backed by a `content` field (tagged data-sw-key="<page>.<path>"
+# at render time — see _head/_cards/last_cta above; static niche-template
+# copy like FAQ/steps/value-tiles has no backing field, so it was taken OUT
+# of the editable set rather than offering a "save" that silently does
+# nothing). "Salvar" POSTs the edited texts to /save-edits, which merges
+# them into the thread's content and rebuilds this very file — so the next
+# publish (whenever payment completes) already carries the edits. Must be
+# stripped before a page is published to WordPress (see wp.py's
+# _page_content_from_file) — once the site is live, self-editing stops per
+# the support-only business rule.
+INLINE_EDITOR_TEMPLATE = """
 <div id="sw-inline-editor">
 <style>
 .sw-edit-btn{position:fixed;bottom:5.4rem;right:1.2rem;z-index:9999;border:none;border-radius:999px;
@@ -698,22 +704,36 @@ padding:.75rem 1.2rem;font-weight:700;font-family:inherit;font-size:.88rem;
 background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 30px -10px rgba(0,0,0,.6);cursor:pointer;
 opacity:.72;transition:opacity .15s ease,transform .15s ease;}
 .sw-edit-btn:hover{opacity:1;transform:translateY(-2px);}
+.sw-edit-btn:disabled{opacity:.4;cursor:default;}
 .sw-pencil{position:fixed;z-index:9998;width:28px;height:28px;border-radius:50%;
 border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-size:13px;line-height:1;
 cursor:pointer;display:flex;align-items:center;justify-content:center;
 box-shadow:0 4px 12px -4px rgba(0,0,0,.6);}
 .sw-pencil:hover{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
 [data-sw-editing="true"]{outline:2px dashed var(--accent);outline-offset:3px;border-radius:4px;}
+.sw-toast{position:fixed;bottom:9.2rem;right:1.2rem;z-index:9999;background:var(--bg2);color:var(--ink);
+border:1px solid var(--line);border-radius:10px;padding:.6rem 1rem;font-size:.85rem;
+box-shadow:0 10px 30px -10px rgba(0,0,0,.6);opacity:0;transition:opacity .2s ease;pointer-events:none;}
+.sw-toast.show{opacity:1;}
 </style>
 <button id="sw-edit-toggle" class="sw-edit-btn" type="button">\u270f\ufe0f Editar</button>
+<span id="sw-toast" class="sw-toast"></span>
 <script>
 (function(){
-  var SELECTOR = ['.hero h1','.hero p.lead','.hero .eyebrow','.head h2','.head p','.head .eyebrow',
-    '.card h3','.card p','.item h3','.item p','.step h3','.step p','.vtile b','.vtile span',
-    '.cta-text h2','.cta-text p','.faq summary','.faq .ans'].join(',');
+  var THREAD_ID = "__SW_THREAD_ID__";
+  var API_BASE = "__SW_API_BASE__";
+  var SELECTOR = '[data-sw-key]';
   var btn = document.getElementById('sw-edit-toggle');
+  var toast = document.getElementById('sw-toast');
   var pencils = [];
   var editing = false;
+  var saving = false;
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(function(){ toast.classList.remove('show'); }, 2500);
+  }
 
   function clearPencils(){
     pencils.forEach(function(p){ p.remove(); });
@@ -753,22 +773,36 @@ box-shadow:0 4px 12px -4px rgba(0,0,0,.6);}
     });
   }
 
+  // While editing, a click landing on an editable <a> (the CTA buttons are
+  // tagged too) must not navigate away mid-edit.
+  function guardLinks(ev){
+    if (ev.target.closest('[data-sw-editing="true"]')) ev.preventDefault();
+  }
+
   function enterEdit(){
     editing = true;
     btn.textContent = '\U0001f4be Salvar';
     document.querySelectorAll(SELECTOR).forEach(function(el){
-      if (el.closest('header, footer, nav, #sw-inline-editor')) return;
+      if (el.closest('#sw-inline-editor')) return;
       if (!el.textContent.trim()) return;
       pencils.push(makePencil(el));
     });
     placePencils();
     window.addEventListener('scroll', placePencils, true);
     window.addEventListener('resize', placePencils);
+    document.addEventListener('click', guardLinks, true);
+  }
+
+  function collectEdits(){
+    var edits = {};
+    document.querySelectorAll(SELECTOR).forEach(function(el){
+      edits[el.getAttribute('data-sw-key')] = el.textContent.trim();
+    });
+    return edits;
   }
 
   function exitEdit(){
     editing = false;
-    btn.textContent = '\u270f\ufe0f Editar';
     document.querySelectorAll('[data-sw-editing="true"]').forEach(function(el){
       el.removeAttribute('contenteditable');
       el.removeAttribute('data-sw-editing');
@@ -776,15 +810,47 @@ box-shadow:0 4px 12px -4px rgba(0,0,0,.6);}
     clearPencils();
     window.removeEventListener('scroll', placePencils, true);
     window.removeEventListener('resize', placePencils);
+    document.removeEventListener('click', guardLinks, true);
+  }
+
+  function save(){
+    if (!THREAD_ID || saving) return;
+    saving = true;
+    btn.disabled = true;
+    btn.textContent = 'A guardar...';
+    var edits = collectEdits();
+    exitEdit();
+    fetch(API_BASE + '/save-edits', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({thread_id: THREAD_ID, edits: edits}),
+    }).then(function(res){
+      if (!res.ok) throw new Error('bad status');
+      showToast('Guardado! Isto já vai para o site final.');
+    }).catch(function(){
+      showToast('Não consegui guardar agora. Tenta de novo.');
+    }).finally(function(){
+      saving = false;
+      btn.disabled = false;
+      btn.textContent = '\u270f\ufe0f Editar';
+    });
   }
 
   btn.addEventListener('click', function(){
-    if (editing) { exitEdit(); } else { enterEdit(); }
+    if (editing) { save(); } else { enterEdit(); }
   });
 })();
 </script>
 </div>
 """
+
+
+def inline_editor_html(thread_id: str, api_base: str) -> str:
+    return (
+        INLINE_EDITOR_TEMPLATE
+        .replace("__SW_THREAD_ID__", thread_id)
+        .replace("__SW_API_BASE__", api_base)
+    )
 
 
 FEATURES = [
@@ -936,14 +1002,16 @@ footer .fcol a{display:flex;align-items:center;gap:.5rem}
 """
 
 
-def _cards(sections: list[dict], niche: str = "generic") -> str:
+def _cards(sections: list[dict], niche: str = "generic", key_prefix: str = "") -> str:
     out = []
     icon = _niche_svg(niche, 22, "#fff")
     for i, s in enumerate(sections):
+        h_key = f' data-sw-key="{html.escape(key_prefix)}.sections.{i}.heading"' if key_prefix else ""
+        b_key = f' data-sw-key="{html.escape(key_prefix)}.sections.{i}.body"' if key_prefix else ""
         out.append(
             f'<div class="card"><div class="num">{i + 1:02d}</div>'
             f'<div class="ic">{icon}</div>'
-            f'<h3>{html.escape(s["heading"])}</h3><p>{html.escape(s["body"])}</p></div>'
+            f'<h3{h_key}>{html.escape(s["heading"])}</h3><p{b_key}>{html.escape(s["body"])}</p></div>'
         )
     return '<div class="cards">' + "".join(out) + "</div>"
 
@@ -1013,7 +1081,10 @@ def _pick_theme(colors: list[str], niche: str = "generic") -> str:
     return NICHE_DEFAULT_THEME.get(niche, "dark")
 
 
-def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> str:
+def render_html(
+    brief: dict, kit: dict, content: dict, market: str = "pt",
+    thread_id: str = "", api_base: str = "",
+) -> str:
     esc = html.escape
     is_br = market == "br"
     pal = _palette(brief["colors"])
@@ -1047,10 +1118,13 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
     # nav
     nav_links = "".join(f'<a href="#{_slug(n)}">{esc(n)}</a>' for n, _ in pages)
     last_cta = esc(pages[-1][1]["cta"])
+    last_cta_key = f' data-sw-key="{esc(pages[-1][0])}.cta"'
 
-    def _head(eyebrow_text, title, sub=""):
-        sub_html = f"<p>{esc(sub)}</p>" if sub else ""
-        return f'<div class="head"><span class="eyebrow">{esc(eyebrow_text)}</span><h2>{title}</h2>{sub_html}</div>'
+    def _head(eyebrow_text, title, sub="", key_prefix=""):
+        t_key = f' data-sw-key="{esc(key_prefix)}.title"' if key_prefix else ""
+        s_key = f' data-sw-key="{esc(key_prefix)}.subtitle"' if key_prefix else ""
+        sub_html = f"<p{s_key}>{esc(sub)}</p>" if sub else ""
+        return f'<div class="head"><span class="eyebrow">{esc(eyebrow_text)}</span><h2{t_key}>{title}</h2>{sub_html}</div>'
 
     # value band (niche-generic, true, no invented facts)
     vtiles_src = VALUE_TILES_BR if is_br else VALUE_TILES
@@ -1066,8 +1140,8 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
         sn, sp = services
         services_sec = (
             f'<section id="{_slug(sn)}" class="block"><div class="wrap">'
-            f'{_head(sn, esc(sp["title"]), sp.get("subtitle", ""))}'
-            f'{_cards(sp.get("sections", []), niche)}</div></section>'
+            f'{_head(sn, esc(sp["title"]), sp.get("subtitle", ""), key_prefix=sn)}'
+            f'{_cards(sp.get("sections", []), niche, key_prefix=sn)}</div></section>'
         )
 
     # why-us feature list (niche-generic, true, no invented facts) — paired
@@ -1096,8 +1170,8 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
         an, ap = about
         about_sec = (
             f'<section id="{_slug(an)}" class="block soft"><div class="wrap">'
-            f'{_head(an, esc(ap["title"]), ap.get("subtitle", ""))}'
-            f'<div class="about">{_cards(ap.get("sections", []), niche)}</div></div></section>'
+            f'{_head(an, esc(ap["title"]), ap.get("subtitle", ""), key_prefix=an)}'
+            f'<div class="about">{_cards(ap.get("sections", []), niche, key_prefix=an)}</div></div></section>'
         )
 
     # FAQ (niche-generic, no invented facts — see FAQS/FAQS_BR above)
@@ -1214,7 +1288,7 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
 <body>
 <header><div class="wrap nav">
   <div class="brand"><span class="mark">{logo_mark}</span>{name}</div>
-  <nav class="nav-links">{nav_links}<a href="#{_slug(pages[-1][0])}" class="btn btn-primary" style="color:var(--accent-ink)">{last_cta}</a></nav>
+  <nav class="nav-links">{nav_links}<a href="#{_slug(pages[-1][0])}" class="btn btn-primary" style="color:var(--accent-ink)"{last_cta_key}>{last_cta}</a></nav>
 </div></header>
 
 <section class="hero" id="{_slug(pages[0][0])}"><div class="wrap hero-grid">
@@ -1244,7 +1318,7 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
   <div class="cta-text">
     <h2>{cta_title}</h2>
     <p>{cta_para}</p>
-    <a class="btn" href="#{_slug(pages[-1][0])}">{last_cta}</a>
+    <a class="btn" href="#{_slug(pages[-1][0])}"{last_cta_key}>{last_cta}</a>
   </div>
 </div></section>
 
@@ -1261,14 +1335,17 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
   <div class="fine">{name} · pré-visualização gerada por <span class="badge">senneweb-ai</span> · modelo {esc(kit["name"])}</div>
 </div></footer>
 {wa_button}
-{INLINE_EDITOR}
+{inline_editor_html(thread_id, api_base) if thread_id else ""}
 </body>
 </html>"""
 
 
-def build(brief: dict, kit: dict, content: dict, market: str = "pt") -> Path:
+def build(
+    brief: dict, kit: dict, content: dict, market: str = "pt",
+    thread_id: str = "", api_base: str = "",
+) -> Path:
     """Render and write the preview HTML; return the file path."""
     PREVIEW_DIR.mkdir(exist_ok=True)
     path = PREVIEW_DIR / f"{_slug(brief['name'])}.html"
-    path.write_text(render_html(brief, kit, content, market), encoding="utf-8")
+    path.write_text(render_html(brief, kit, content, market, thread_id, api_base), encoding="utf-8")
     return path

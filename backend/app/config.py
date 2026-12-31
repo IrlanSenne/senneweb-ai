@@ -63,6 +63,15 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
+# Render sets RENDER_EXTERNAL_URL automatically for a web service; local dev
+# has neither, so it falls back to the FastAPI dev server's own address.
+# Used for absolute URLs (uploaded logo/photos, and the preview's inline
+# editor's own save-call) that must work from a different origin than this
+# backend (the client's browser, or WordPress's proxy).
+BACKEND_PUBLIC_URL = (
+    os.environ.get("BACKEND_PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "http://localhost:8000"
+).rstrip("/")
+
 # langchain-core reads these straight from the process environment, not from
 # this Settings object, so they must be copied over before any LLM/graph is built.
 if settings.langsmith_api_key:
