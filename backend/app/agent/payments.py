@@ -14,10 +14,14 @@ for the source number.
 
 Everything — site fee, the chosen domain's 1st-year registration (PT only,
 see create_setup_checkout), AND the recurring monthly hosting fee — is now
-ONE Checkout Session in mode="subscription": the one-time items are charged
-on its first invoice immediately, and the monthly price keeps billing
-automatically every month after that, no separate checkout, no manual
-monthly charge. The domain itself is only actually REGISTERED via
+ONE Checkout Session in mode="subscription": the one-time items (site +
+domain) are charged on its first invoice IMMEDIATELY, while the recurring
+hosting price has a 30-day trial (subscription_data.trial_period_days=30)
+so its first actual charge only happens a month from today — confirmed via
+a direct Subscription-API test: with a 30-day trial, one-time add-on items
+still invoice (and get paid) right away, only the recurring line shows as
+"Free trial" on that first invoice. No separate checkout, no manual monthly
+charge either way. The domain itself is only actually REGISTERED via
 Hostinger's API after Stripe confirms the first payment (see main.py's
 /webhooks/stripe, and hostinger.py's purchase_domain) — and even then only
 for real once HOSTINGER_DRY_RUN=false, a deliberate manual switch
@@ -34,6 +38,7 @@ PT_HOSTING_FEE_CENTS = 890   # 8,90€/mês, IVA included — recurring hosting 
 BR_SETUP_FEE_CENTS = 14900   # R$149,00 — the site's listed BR price. Brazil has no IVA-style
                               # inclusive-tax display requirement, so this is just the flat price.
 BR_HOSTING_FEE_CENTS = 1490  # R$14,90/mês — recurring hosting + maintenance
+HOSTING_TRIAL_DAYS = 30      # recurring hosting fee's first real charge is 30 days out
 
 
 def pt_setup_total_cents() -> int:
@@ -107,7 +112,7 @@ def create_setup_checkout(
             "recurring": {"interval": "month"},
             "product_data": {
                 "name": "Hospedagem e manutenção mensal",
-                "description": "Cobrado todos os meses a partir de hoje (inclui IVA a 23%).",
+                "description": f"1ª cobrança daqui a {HOSTING_TRIAL_DAYS} dias, depois todos os meses (inclui IVA a 23%).",
             },
         },
         "quantity": 1,
@@ -118,6 +123,10 @@ def create_setup_checkout(
         # method enabled in the Stripe Dashboard (card, Multibanco, MB WAY...)
         # automatically — that field is for the PaymentIntents API, not Checkout.
         line_items=line_items,
+        # Delays the recurring hosting line's first real charge by 30 days —
+        # confirmed (via a direct Subscription-API test) that the one-time
+        # items above still get invoiced and paid TODAY regardless of this.
+        subscription_data={"trial_period_days": HOSTING_TRIAL_DAYS},
         success_url=success_url,
         cancel_url=cancel_url,
         client_reference_id=thread_id,
@@ -167,12 +176,13 @@ def create_setup_checkout_br(
                     "recurring": {"interval": "month"},
                     "product_data": {
                         "name": "Hospedagem e manutenção mensal",
-                        "description": "Cobrado todo mês a partir de hoje.",
+                        "description": f"1ª cobrança daqui a {HOSTING_TRIAL_DAYS} dias, depois todo mês.",
                     },
                 },
                 "quantity": 1,
             },
         ],
+        subscription_data={"trial_period_days": HOSTING_TRIAL_DAYS},
         success_url=success_url,
         cancel_url=cancel_url,
         client_reference_id=thread_id,

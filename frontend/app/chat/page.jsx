@@ -145,7 +145,7 @@ export default function ChatPage() {
         confirmDomainLine: "Domínio (1º ano)",
         confirmTotal: "Total a pagar agora",
         confirmMonthlyNote: (monthly) =>
-          `A partir de hoje, ${monthly} de hospedagem e manutenção — cobrado automaticamente todo mês, até você cancelar.`,
+          `Daqui a 30 dias começa a mensalidade de ${monthly} (hospedagem e manutenção) — cobrada automaticamente todo mês a partir daí, até você cancelar.`,
         confirmPriceLabel: "Valor a pagar agora:",
         confirmButton: "Confirmar e ir para o pagamento",
         confirmCancel: "Voltar",
@@ -227,7 +227,7 @@ export default function ChatPage() {
         confirmDomainLine: "Domínio (1º ano, IVA incluído)",
         confirmTotal: "Total a pagar agora",
         confirmMonthlyNote: (monthly) =>
-          `A partir de hoje, ${monthly} de alojamento e manutenção — cobrado automaticamente todos os meses, até cancelares.`,
+          `Daqui a 30 dias começa a mensalidade de ${monthly} (alojamento e manutenção) — cobrada automaticamente todos os meses a partir daí, até cancelares.`,
         confirmPriceLabel: "Valor a pagar agora:",
         confirmButton: "Confirmar e ir para o pagamento",
         confirmCancel: "Voltar",
