@@ -48,12 +48,13 @@ from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel
 import stripe
 
-from app.config import BACKEND_PUBLIC_URL
+from app.config import BACKEND_PUBLIC_URL, settings
 from app.agent import hostinger as H
 from app.agent import logo as L
 from app.agent import payments as PAY
 from app.agent import photos as PH
 from app.agent import preview as P
+from app.agent import render_api as RA
 from app.agent import wp
 from app.agent.graph import build_graph
 from app.agent.preview import PREVIEW_DIR
@@ -596,6 +597,8 @@ async def stripe_webhook(request: Request):
                 # zone to edit — in dry-run there's nothing to point DNS at.
                 if not purchase.get("dry_run"):
                     H.point_domain_to_backend(domain, _BACKEND_HOST)
+                    if settings.render_api_key:  # optional: works without it, just no auto-TLS
+                        RA.register_client_domain(domain)
         except Exception:  # noqa: BLE001 — never fail the webhook over this
             pass
     return {"ok": True}
