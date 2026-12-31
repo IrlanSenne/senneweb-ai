@@ -29,12 +29,6 @@ class Settings(BaseSettings):
     # calling the paid endpoint — flip to False only once this is trusted.
     hostinger_dry_run: bool = True
 
-    # Render (registers each client's purchased domain as a Custom Domain of
-    # THIS backend service, so Render provisions its TLS cert automatically —
-    # see agent/render_api.py, called from main.py's Stripe webhook).
-    render_api_key: str = ""     # dashboard -> Account Settings -> API Keys
-    render_service_id: str = ""  # this backend service's id, e.g. "srv-xxxxx" (in its dashboard URL)
-
     # Stripe (one-time site-build checkout; see agent/payments.py). Both the
     # LIVE keys and a TEST ("_dev") pair can sit in .env/Render at the same
     # time — stripe_test_mode picks which pair is actually used, so going

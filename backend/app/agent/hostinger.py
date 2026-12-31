@@ -6,17 +6,23 @@ account (confirmed against their OpenAPI spec, developers.hostinger.com).
 Auth and the dry-run switch come from .env (see app/config.py); NEVER
 hardcode the token here.
 
-Endpoints used (OpenAPI v11.2.0):
-  GET  /api/billing/v1/catalog                 — priced items, filter by category/name
-  POST /api/domains/v1/availability             — check if a domain is free, multi-TLD
-  POST /api/domains/v1/availability/alternatives-from-description
-  POST /api/domains/v1/portfolio                — buy a domain (REAL MONEY unless DRY_RUN)
+Also hosts the resulting site for real on our own Hostinger Premium shared
+hosting plan (the "up to 100 websites" one) instead of anywhere else —
+after a purchase, the domain is attached as an addon website on that same
+account and its generated static HTML is uploaded to it directly.
 
-Roadmap after this: a graph node that suggests a domain from the business
-name, checks availability, and lets the client confirm — still no purchase.
-Purchase only gets wired in once the payment gateway is chosen.
+Endpoints used (OpenAPI v11.2.0):
+  GET   /api/billing/v1/catalog                 — priced items, filter by category/name
+  POST  /api/domains/v1/availability             — check if a domain is free, multi-TLD
+  POST  /api/domains/v1/availability/alternatives-from-description
+  POST  /api/domains/v1/portfolio                — buy a domain (REAL MONEY unless DRY_RUN)
+  GET   /api/hosting/v1/orders                   — our hosting subscription(s)
+  POST  /api/hosting/v1/orders/{id}/onboardings  — attach the domain as a new addon website
+  POST  /api/hosting/v1/files/upload-urls        — TUS upload creds for that website's public_html
+  POST  /api/hosting/v1/accounts/{u}/websites/{d}/ssl/setup — issue its TLS cert
 """
 import functools
+import time
 
 import requests
 
@@ -124,24 +130,86 @@ def purchase_domain(domain: str, item_id: str, domain_contacts: dict | None = No
     return r.json()
 
 
-def point_domain_to_backend(domain: str, backend_host: str) -> dict:
-    """Point a just-bought domain at our own backend (the Host-header site
-    main.py serves — see serve_client_domain), so no separate hosting
-    account is needed: CNAME www -> backend_host, ALIAS @ -> backend_host
-    (ALIAS/ANAME flattens to an A lookup at the zone apex, where a plain
-    CNAME isn't legal). Only ever called for a domain we actually just
-    purchased for real (never in HOSTINGER_DRY_RUN — there's no real zone
-    to edit then). Uses the add-one-record endpoint (not the deprecated
-    bulk PUT) so it can't clobber unrelated records like MX/TXT mail setup.
-    """
-    results = {}
-    for name, rtype in (("www", "CNAME"), ("@", "ALIAS")):
+def _hosting_order_id() -> int:
+    """The id of our one Hostinger Premium hosting subscription (the "up to
+    100 websites" plan) — every client site gets attached to it as an addon
+    website. Fetched live instead of hardcoded since there's exactly one."""
+    r = requests.get(f"{BASE_URL}/api/hosting/v1/orders", headers=_headers(), timeout=30)
+    r.raise_for_status()
+    orders = r.json()["data"]
+    if not orders:
+        raise RuntimeError("Nenhuma subscrição de hosting encontrada na conta Hostinger.")
+    return orders[0]["id"]
+
+
+def create_website(domain: str) -> dict:
+    """Attach `domain` (already bought via purchase_domain) as a new, empty
+    addon website on our Hostinger hosting account — no WordPress, we
+    upload our own static HTML next (upload_site_file). The domain was
+    already registered through this same account, so Hostinger wires its
+    own DNS to the new website automatically; nothing to point manually.
+    REAL action on the real (shared, limited to ~100 sites) hosting account
+    unless HOSTINGER_DRY_RUN=true."""
+    if settings.hostinger_dry_run:
+        return {"dry_run": True, "would_create_website": domain}
+    order_id = _hosting_order_id()
+    r = requests.post(
+        f"{BASE_URL}/api/hosting/v1/orders/{order_id}/onboardings",
+        headers=_headers(), json={"domain": domain}, timeout=30,
+    )
+    r.raise_for_status()
+    return r.json()
+
+
+def upload_site_file(username: str, domain: str, html: str, filename: str = "index.html", max_wait_s: int = 180) -> None:
+    """Upload `html` as `filename` into `domain`'s public_html via Hostinger's
+    TUS-based file-browser upload (their documented curl recipe, done here
+    with `requests`). While the website is still being set up, upload-urls
+    returns 409 + Retry-After — retried here instead of failing."""
+    deadline = time.monotonic() + max_wait_s
+    while True:
         r = requests.post(
-            f"{BASE_URL}/api/dns/v1/zones/{domain}/records",
-            headers=_headers(),
-            json={"name": name, "type": rtype, "content": backend_host, "ttl": 3600},
-            timeout=30,
+            f"{BASE_URL}/api/hosting/v1/files/upload-urls",
+            headers=_headers(), json={"username": username, "domain": domain}, timeout=30,
         )
+        if r.status_code == 409:
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"Hostinger ainda está preparando {domain} depois de {max_wait_s}s.")
+            time.sleep(int(r.headers.get("Retry-After", "5")))
+            continue
         r.raise_for_status()
-        results[f"{name}/{rtype}"] = r.json() if r.content else {"ok": True}
-    return results
+        break
+
+    info = r.json()
+    data = html.encode("utf-8")
+    auth = {"X-Auth": info["auth_key"], "X-Auth-Rest": info["rest_auth_key"], "Tus-Resumable": "1.0.0"}
+    target = f"{info['url']}/{filename}?override=true"
+
+    create = requests.post(target, headers={**auth, "Upload-Length": str(len(data)), "Upload-Offset": "0"}, timeout=30)
+    create.raise_for_status()
+    patch = requests.patch(
+        target,
+        headers={**auth, "Content-Type": "application/offset+octet-stream", "Upload-Offset": "0"},
+        data=data, timeout=60,
+    )
+    patch.raise_for_status()
+
+
+def setup_ssl(username: str, domain: str) -> dict:
+    r = requests.post(f"{BASE_URL}/api/hosting/v1/accounts/{username}/websites/{domain}/ssl/setup", headers=_headers(), timeout=30)
+    r.raise_for_status()
+    return r.json() if r.content else {"ok": True}
+
+
+def publish_site_to_hosting(domain: str, html: str) -> dict:
+    """Full pipeline for a just-bought domain, right after a confirmed
+    payment: attach it as an addon website on our Hostinger hosting account,
+    upload the client's static site as its index.html, enable SSL. REAL
+    action on the real hosting account unless HOSTINGER_DRY_RUN=true (then
+    create_website short-circuits and nothing below runs)."""
+    onboarding = create_website(domain)
+    if onboarding.get("dry_run"):
+        return onboarding
+    upload_site_file(onboarding["username"], domain, html)
+    ssl = setup_ssl(onboarding["username"], domain)
+    return {"onboarding": onboarding, "ssl": ssl}
