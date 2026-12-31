@@ -26,7 +26,7 @@ import stripe
 
 from app.config import settings
 
-stripe.api_key = settings.stripe_secret_key
+stripe.api_key = settings.active_stripe_secret_key
 
 PT_SETUP_FEE_CENTS = 5990    # 59,90€, IVA included — the site's listed PT price, charged as-is
 BR_SETUP_FEE_CENTS = 14900   # R$149,00 — the site's listed BR price. Brazil has no IVA-style
@@ -60,7 +60,7 @@ def create_setup_checkout(
     its price is known) so the client pays everything in one go; return the
     checkout URL. The domain is registered separately, only after payment
     (see module docstring) — this function only charges for it."""
-    if not settings.stripe_secret_key:
+    if not settings.active_stripe_secret_key:
         raise RuntimeError("Stripe não configurado: falta STRIPE_SECRET_KEY no .env.")
 
     line_items = [{
@@ -116,7 +116,7 @@ def create_setup_checkout_br(
     is NOT bundled here yet: Hostinger's catalog only returns EUR prices, and
     converting to BRL without a reliable live rate would risk over/under-
     charging, so BR stays site-only until that's solved properly."""
-    if not settings.stripe_secret_key:
+    if not settings.active_stripe_secret_key:
         raise RuntimeError("Stripe não configurado: falta STRIPE_SECRET_KEY no .env.")
 
     session = stripe.checkout.Session.create(
@@ -144,6 +144,6 @@ def create_setup_checkout_br(
 
 def verify_webhook(payload: bytes, sig_header: str) -> stripe.Event:
     """Verify a Stripe webhook's signature; raises on a bad/forged signature."""
-    if not settings.stripe_webhook_secret:
+    if not settings.active_stripe_webhook_secret:
         raise RuntimeError("Stripe não configurado: falta STRIPE_WEBHOOK_SECRET no .env.")
-    return stripe.Webhook.construct_event(payload, sig_header, settings.stripe_webhook_secret)
+    return stripe.Webhook.construct_event(payload, sig_header, settings.active_stripe_webhook_secret)

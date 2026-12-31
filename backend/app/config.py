@@ -29,11 +29,24 @@ class Settings(BaseSettings):
     # calling the paid endpoint — flip to False only once this is trusted.
     hostinger_dry_run: bool = True
 
-    # Stripe (one-time site-build checkout — PT/EU market; see agent/payments.py).
-    # Has a real sandbox (test mode, keys starting "sk_test_"/"whsec_..._test"),
-    # unlike Hostinger — safe to build and exercise for real before going live.
-    stripe_secret_key: str = ""
-    stripe_webhook_secret: str = ""
+    # Stripe (one-time site-build checkout; see agent/payments.py). Both the
+    # LIVE keys and a TEST ("_dev") pair can sit in .env/Render at the same
+    # time — stripe_test_mode picks which pair is actually used, so going
+    # back to testing never means re-typing keys. Default False: whichever
+    # environment doesn't set STRIPE_TEST_MODE stays on the live keys.
+    stripe_secret_key: str = ""           # sk_live_...
+    stripe_webhook_secret: str = ""       # whsec_... (live endpoint)
+    stripe_secret_key_dev: str = ""       # sk_test_...
+    stripe_webhook_secret_dev: str = ""   # whsec_..._test (test endpoint)
+    stripe_test_mode: bool = False
+
+    @property
+    def active_stripe_secret_key(self) -> str:
+        return self.stripe_secret_key_dev if self.stripe_test_mode else self.stripe_secret_key
+
+    @property
+    def active_stripe_webhook_secret(self) -> str:
+        return self.stripe_webhook_secret_dev if self.stripe_test_mode else self.stripe_webhook_secret
 
     # Conversation checkpoint storage. Empty = in-memory (lost on every restart,
     # fine for local dev); set to a Postgres URL in production so an interview
