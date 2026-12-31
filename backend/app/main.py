@@ -41,6 +41,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel
@@ -85,7 +86,34 @@ app.add_middleware(
 )
 
 PREVIEW_DIR.mkdir(exist_ok=True)
-app.mount("/previews", StaticFiles(directory=str(PREVIEW_DIR)), name="previews")
+
+
+@app.get("/previews/{filename}")
+def get_preview(filename: str):
+    """Serves the generated preview HTML. Render's disk is ephemeral — wiped
+    on every deploy — so a file generated before our latest push can be gone
+    even though nothing is actually wrong with that conversation. Since the
+    same brief/template/content that produced it are still in Postgres, self-
+    heal: scan recent threads for the one whose slug matches and rebuild,
+    instead of a dead link for the client."""
+    path = PREVIEW_DIR / filename
+    if path.exists():
+        return FileResponse(path, media_type="text/html")
+
+    stem = Path(filename).stem
+    seen_threads: set[str] = set()
+    for item in graph.checkpointer.list(None, limit=1000):
+        tid = item.config["configurable"]["thread_id"]
+        if tid in seen_threads:
+            continue
+        seen_threads.add(tid)
+        vals = item.checkpoint.get("channel_values", {})
+        pp = vals.get("preview_path")
+        if pp and Path(pp).stem == stem and vals.get("brief") and vals.get("template") and vals.get("content"):
+            rebuilt = P.build(vals["brief"], vals["template"], vals["content"], vals.get("market", "pt"))
+            return FileResponse(rebuilt, media_type="text/html")
+
+    raise HTTPException(404, "Esta pré-visualização já não está disponível.")
 
 L.LOGO_DIR.mkdir(exist_ok=True)
 app.mount("/logos", StaticFiles(directory=str(L.LOGO_DIR)), name="logos")
@@ -270,15 +298,27 @@ async def upload_photos(thread_id: str = Form(...), files: list[UploadFile] = Fi
     return PhotosOut(photo_urls=urls)
 
 
+def _ensure_preview_file(snapshot: dict) -> Path:
+    """Render's disk is wiped on every deploy, but `preview_path` only ever
+    points at a filename derived from state that's ALSO still in Postgres
+    (brief/template/content) — so if the file's gone, just rebuild it from
+    that instead of trusting the path blindly. Cheap (no LLM call) and
+    idempotent, so always doing it here costs nothing when the file is fine."""
+    path = Path(snapshot["preview_path"])
+    if not path.exists():
+        path = P.build(snapshot["brief"], snapshot["template"], snapshot["content"], snapshot.get("market", "pt"))
+    return path
+
+
 @app.post("/publish", response_model=PublishOut)
 def publish(body: PublishIn):
     """Publish this thread's generated preview to WordPress as a public page."""
     config = {"configurable": {"thread_id": body.thread_id}}
     snapshot = graph.get_state(config).values
-    path = snapshot.get("preview_path")
     brief = snapshot.get("brief")
-    if not path:
+    if not snapshot.get("preview_path") or not brief:
         raise HTTPException(400, "Esta conversa ainda não tem uma pré-visualização pronta.")
+    path = _ensure_preview_file(snapshot)
 
     title = brief["name"]
     slug = f"preview-{Path(path).stem}"
@@ -358,10 +398,10 @@ async def stripe_webhook(request: Request):
     if snapshot.get("published_url"):
         return {"ok": True}  # already published — Stripe can deliver this event more than once
 
-    path = snapshot.get("preview_path")
     brief = snapshot.get("brief")
-    if not path or not brief:
+    if not snapshot.get("preview_path") or not brief:
         return {"ok": True}  # shouldn't happen (checkout requires a ready preview), but don't crash the webhook
+    path = _ensure_preview_file(snapshot)
 
     title = brief["name"]
     slug = f"preview-{Path(path).stem}"
