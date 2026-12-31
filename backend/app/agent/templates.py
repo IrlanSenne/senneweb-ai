@@ -63,7 +63,13 @@ NICHE_KEYWORDS = {
     "ecommerce": ["loja", "shop", "venda", "e-commerce", "ecommerce", "produto",
                   "comercio", "store"],
     "services": ["servico", "portef", "portfolio",
-                 "arquitet", "design", "consult", "freelance", "profiss"],
+                 "arquitet", "design", "consult", "freelance", "profiss",
+                 # trades / home-repair — same niche (professional, no-nonsense
+                 # theme fits these fine; they don't need their own template)
+                 "encanador", "canaliza", "picheleiro", "desentupi",
+                 "eletricista", "electricista", "serralh", "pedreir",
+                 "pintor", "pintura", "carpinteir", "marcenari", "jardinag",
+                 "climatiza", "ar condicionado", "chaveir"],
 }
 
 
@@ -133,6 +139,15 @@ SPECIALTIES: dict[str, list[tuple[list[str], str]]] = {
         (["contabil", "contador", "contabilidade"], "Contabilidade"),
         (["fotograf"], "Fotografia"),
         (["freelance"], "Freelancer"),
+        (["encanador", "canaliza", "picheleiro", "desentupi"], "Canalização / Encanador"),
+        (["eletricista", "electricista"], "Eletricista"),
+        (["serralh"], "Serralharia"),
+        (["pedreir"], "Pedreiro / Construção"),
+        (["pintor", "pintura"], "Pintura"),
+        (["carpinteir", "marcenari"], "Carpintaria / Marcenaria"),
+        (["jardinag"], "Jardinagem"),
+        (["climatiza", "ar condicionado"], "Climatização / Ar Condicionado"),
+        (["chaveir"], "Chaveiro"),
     ],
 }
 
