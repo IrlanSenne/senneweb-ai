@@ -60,6 +60,7 @@ export default function ChatPage() {
   const [error, setError] = useState(null);
   const [field, setField] = useState(null); // which brief field this turn asks about
   const [preparing, setPreparing] = useState(false); // answering the interview's last question (slow: builds the site)
+  const [checkingDomain, setCheckingDomain] = useState(false); // answering the "domain" question (live Hostinger check)
   const [color1, setColor1] = useState("#1e5fa8");
   const [color2, setColor2] = useState("#f5a524");
   const [market, setMarket] = useState("pt");
@@ -92,6 +93,7 @@ export default function ChatPage() {
         pt3: "Aprove, e a gente publica pra você",
         typingPreparing: "preparando seu site…",
         typingWriting: "escrevendo…",
+        typingDomain: "verificando a disponibilidade do seu domínio…",
         colorsPlaceholder: "...ou escreva o nome das cores",
         logoPlaceholder: "...ou escreva as cores, se preferir não enviar logo agora",
         inputPlaceholder: "Escreva sua resposta...",
@@ -151,6 +153,7 @@ export default function ChatPage() {
         pt3: "Aprova, e publicamos por ti",
         typingPreparing: "a preparar o teu site…",
         typingWriting: "a escrever…",
+        typingDomain: "a verificar a disponibilidade do teu domínio…",
         colorsPlaceholder: "...ou escreve o nome das cores",
         logoPlaceholder: "...ou escreve as cores, se preferires não enviar logótipo agora",
         inputPlaceholder: "Escreve a tua resposta...",
@@ -249,6 +252,7 @@ export default function ChatPage() {
       }
       setLoading(false);
       setPreparing(false);
+      setCheckingDomain(false);
     } catch (e) {
       if (isFirstCall && attempt < WAKE_RETRY_DELAYS_MS.length) {
         setTimeout(() => sendTurn(text, attempt + 1), WAKE_RETRY_DELAYS_MS[attempt]);
@@ -257,6 +261,7 @@ export default function ChatPage() {
       setError(e.message);
       setLoading(false);
       setPreparing(false);
+      setCheckingDomain(false);
     }
   }
 
@@ -264,7 +269,8 @@ export default function ChatPage() {
     const text = input.trim();
     if (!text || loading || done) return;
     setInput("");
-    setPreparing(field === "wants_whatsapp");
+    setCheckingDomain(field === "domain");
+    setPreparing(field === "domain");
     sendTurn(text);
   }
 
@@ -390,7 +396,9 @@ export default function ChatPage() {
                 </div>
               ))}
               {loading && (
-                <div className="msg bot typing">{preparing ? copy.typingPreparing : copy.typingWriting}</div>
+                <div className="msg bot typing">
+                  {checkingDomain ? copy.typingDomain : preparing ? copy.typingPreparing : copy.typingWriting}
+                </div>
               )}
             </div>
 
