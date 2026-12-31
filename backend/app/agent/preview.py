@@ -14,6 +14,11 @@ from pathlib import Path
 from app.agent import images as IMG
 
 PREVIEW_DIR = Path(__file__).resolve().parents[2] / "previews"
+# Stripped (no inline editor), served when a request's Host header matches
+# the client's OWN purchased domain — see main.py's serve_client_domain
+# middleware. Separate from PREVIEW_DIR so publishing never disturbs the
+# editable preview file the client might still be reviewing.
+PUBLISHED_DIR = Path(__file__).resolve().parents[2] / "published"
 
 # Portuguese color names -> hex. Unknown names are ignored.
 COLOR_HEX = {
@@ -1348,4 +1353,14 @@ def build(
     PREVIEW_DIR.mkdir(exist_ok=True)
     path = PREVIEW_DIR / f"{_slug(brief['name'])}.html"
     path.write_text(render_html(brief, kit, content, market, thread_id, api_base), encoding="utf-8")
+    return path
+
+
+def build_published(brief: dict, kit: dict, content: dict, market: str = "pt") -> Path:
+    """Same render, but into PUBLISHED_DIR and with NO inline editor (empty
+    thread_id/api_base omit it — see render_html) — this is what gets served
+    when a request's Host header is the client's own domain (main.py)."""
+    PUBLISHED_DIR.mkdir(exist_ok=True)
+    path = PUBLISHED_DIR / f"{_slug(brief['name'])}.html"
+    path.write_text(render_html(brief, kit, content, market), encoding="utf-8")
     return path

@@ -82,6 +82,52 @@ app.add_middleware(
 
 PREVIEW_DIR.mkdir(exist_ok=True)
 
+# The backend's own hostname (no scheme) — what a client's purchased domain's
+# DNS gets pointed at (see hostinger.point_domain_to_backend), and what
+# serve_client_domain below must recognize as "this is us, not a client
+# domain" so our own traffic never gets mistaken for a client site.
+_BACKEND_HOST = BACKEND_PUBLIC_URL.split("://", 1)[-1].split("/", 1)[0]
+_OWN_HOSTS = {_BACKEND_HOST, "senneweb.online", "www.senneweb.online", "app.senneweb.online", "localhost"}
+
+
+def _find_published_site_by_domain(domain: str) -> Path | None:
+    """Scan threads for the one whose brief.domain matches and is published,
+    then return its PUBLISHED_DIR file — rebuilding it if the file isn't on
+    disk (Render's disk is wiped on every deploy)."""
+    seen: set[str] = set()
+    for item in graph.checkpointer.list(None, limit=1000):
+        tid = item.config["configurable"]["thread_id"]
+        if tid in seen:
+            continue
+        seen.add(tid)
+        vals = item.checkpoint.get("channel_values", {})
+        brief = vals.get("brief") or {}
+        if brief.get("domain") != domain or not vals.get("published_url"):
+            continue
+        if not vals.get("template") or not vals.get("content"):
+            continue
+        path = P.PUBLISHED_DIR / f"{Path(vals['preview_path']).stem}.html" if vals.get("preview_path") else None
+        if path and path.exists():
+            return path
+        return P.build_published(brief, vals["template"], vals["content"], vals.get("market", "pt"))
+    return None
+
+
+@app.middleware("http")
+async def serve_client_domain(request: Request, call_next):
+    """If this request's Host header is a client's own purchased domain
+    (not senneweb.online/this backend itself), serve that client's published
+    site directly — this is "the domain has the site", not just the
+    senneweb.online preview proxy. Everything else (our own API routes,
+    requests to this backend's own hostname) goes through normal routing."""
+    host = (request.headers.get("host") or "").split(":")[0].lower()
+    bare = host[4:] if host.startswith("www.") else host
+    if bare and bare not in _OWN_HOSTS:
+        path = _find_published_site_by_domain(bare)
+        if path:
+            return FileResponse(path, media_type="text/html")
+    return await call_next(request)
+
 
 @app.get("/previews/{filename}")
 def get_preview(filename: str):
@@ -528,6 +574,10 @@ async def stripe_webhook(request: Request):
     title = brief["name"]
     slug = f"preview-{Path(path).stem}"
     url = wp.publish_preview_file(title, path, slug)
+    # Also render the no-editor version served directly by this backend when
+    # a request's Host header is the client's own domain — see
+    # serve_client_domain below. Independent of the WordPress proxy above.
+    P.build_published(brief, snapshot["template"], snapshot["content"], snapshot.get("market", "pt"))
     graph.update_state(config, {"published_url": url, "stripe_subscription_id": session.get("subscription")})
 
     # Domain was charged together with the site (PT only, see payments.py —
@@ -541,7 +591,11 @@ async def stripe_webhook(request: Request):
             tld = domain.split(".", 1)[1]
             item_id = H.domain_item_id(tld)
             if item_id:
-                H.purchase_domain(domain, item_id)
+                purchase = H.purchase_domain(domain, item_id)
+                # Only a real (non-dry-run) purchase means we actually own a
+                # zone to edit — in dry-run there's nothing to point DNS at.
+                if not purchase.get("dry_run"):
+                    H.point_domain_to_backend(domain, _BACKEND_HOST)
         except Exception:  # noqa: BLE001 — never fail the webhook over this
             pass
     return {"ok": True}

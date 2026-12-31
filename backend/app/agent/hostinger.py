@@ -122,3 +122,26 @@ def purchase_domain(domain: str, item_id: str, domain_contacts: dict | None = No
     r = requests.post(f"{BASE_URL}/api/domains/v1/portfolio", headers=_headers(), json=payload, timeout=60)
     r.raise_for_status()
     return r.json()
+
+
+def point_domain_to_backend(domain: str, backend_host: str) -> dict:
+    """Point a just-bought domain at our own backend (the Host-header site
+    main.py serves — see serve_client_domain), so no separate hosting
+    account is needed: CNAME www -> backend_host, ALIAS @ -> backend_host
+    (ALIAS/ANAME flattens to an A lookup at the zone apex, where a plain
+    CNAME isn't legal). Only ever called for a domain we actually just
+    purchased for real (never in HOSTINGER_DRY_RUN — there's no real zone
+    to edit then). Uses the add-one-record endpoint (not the deprecated
+    bulk PUT) so it can't clobber unrelated records like MX/TXT mail setup.
+    """
+    results = {}
+    for name, rtype in (("www", "CNAME"), ("@", "ALIAS")):
+        r = requests.post(
+            f"{BASE_URL}/api/dns/v1/zones/{domain}/records",
+            headers=_headers(),
+            json={"name": name, "type": rtype, "content": backend_host, "ttl": 3600},
+            timeout=30,
+        )
+        r.raise_for_status()
+        results[f"{name}/{rtype}"] = r.json() if r.content else {"ok": True}
+    return results
