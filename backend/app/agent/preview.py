@@ -134,6 +134,7 @@ NICHE_ICON = {
     "services": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/>',
     "legal": '<path d="M12 3v17M7.5 20h9M5 8h14"/><path d="M5 8l-2.3 4.6a2.7 2.7 0 0 0 5.4 0z"/><path d="M19 8l-2.3 4.6a2.7 2.7 0 0 0 5.4 0z"/>',
     "sports": '<circle cx="6.5" cy="6.5" r="3.5"/><circle cx="17.5" cy="17.5" r="3.5"/><path d="M9 9l6 6"/>',
+    "barber": '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>',
     "generic": '<path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/>',
 }
 
@@ -162,6 +163,8 @@ HERO = {
               "Aconselhamento jurídico claro e de confiança, na {name}.", "Marcar reunião"),
     "sports": ("Supere os seus <span class='hl'>limites</span>.",
                "Treino, acompanhamento e motivação, na {name}.", "Marcar aula experimental"),
+    "barber": ("O seu visual, no <span class='hl'>ponto certo</span>.",
+               "Cortes e cuidado masculino com atenção ao detalhe, na {name}.", "Marcar corte"),
     "generic": ("Bem-vindo à <span class='hl'>{name}</span>.",
                 "Profissionalismo e dedicação em cada detalhe.", "Fale connosco"),
 }
@@ -179,6 +182,8 @@ HERO_BR = {
               "Assessoria jurídica clara e de confiança, na {name}.", "Marcar reunião"),
     "sports": ("Supere seus <span class='hl'>limites</span>.",
                "Treino, acompanhamento e motivação, na {name}.", "Marcar aula experimental"),
+    "barber": ("Seu visual, no <span class='hl'>ponto certo</span>.",
+               "Cortes e cuidado masculino com atenção ao detalhe, na {name}.", "Marcar horário"),
     "generic": ("Bem-vindo à <span class='hl'>{name}</span>.",
                 "Profissionalismo e dedicação em cada detalhe.", "Fale conosco"),
 }
@@ -199,6 +204,8 @@ CTA_BAND = {
               "Marque uma consulta inicial e analisamos a sua situação com toda a confidencialidade."),
     "sports": ("Pronto para começar? Marque o seu treino.",
                "Dê o primeiro passo hoje — adaptamos o plano ao seu nível e aos seus objetivos."),
+    "barber": ("Pronto para um corte à altura?",
+               "Marque o seu horário — tratamos do resto, do corte à barba."),
     "generic": ("Vamos conversar sobre o que precisa.",
                 "Fale connosco e vamos perceber juntos a melhor forma de o ajudar."),
 }
@@ -216,6 +223,8 @@ CTA_BAND_BR = {
               "Agende uma consulta inicial e analisamos sua situação com total sigilo."),
     "sports": ("Pronto pra começar? Marque seu treino.",
                "Dê o primeiro passo hoje — adaptamos o plano ao seu nível e aos seus objetivos."),
+    "barber": ("Pronto pra um corte à altura?",
+               "Marque seu horário — a gente cuida do resto, do corte à barba."),
     "generic": ("Vamos conversar sobre o que você precisa.",
                 "Fale com a gente e vamos entender juntos a melhor forma de ajudar você."),
 }
@@ -247,6 +256,10 @@ VALUE_TILES = {
                ("heart", "Acompanhamento próximo", "Atenção a cada evolução"),
                ("star", "Treinadores certificados", "Experiência comprovada"),
                ("bolt", "Resultados reais", "Planos à sua medida")],
+    "barber": [("calendar", "Marcação fácil", "Telefone ou WhatsApp"),
+               ("scissors", "Barbeiros experientes", "Técnica e precisão"),
+               ("star", "Produtos de qualidade", "Cuidado completo"),
+               ("clock", "Sem demoras", "O seu tempo importa")],
     "generic": [("calendar", "Fácil de contactar", "Quando precisar"),
                 ("shield", "Confiança", "Trabalho sério"),
                 ("bolt", "Resposta rápida", "Sem esperas"),
@@ -278,6 +291,10 @@ VALUE_TILES_BR = {
                ("heart", "Acompanhamento próximo", "Atenção a cada evolução"),
                ("star", "Treinadores certificados", "Experiência comprovada"),
                ("bolt", "Resultados reais", "Planos sob medida")],
+    "barber": [("calendar", "Agendamento fácil", "Telefone ou WhatsApp"),
+               ("scissors", "Barbeiros experientes", "Técnica e precisão"),
+               ("star", "Produtos de qualidade", "Cuidado completo"),
+               ("clock", "Sem demora", "Seu tempo importa")],
     "generic": [("calendar", "Fácil de contatar", "Quando você precisar"),
                 ("shield", "Confiança", "Trabalho sério"),
                 ("bolt", "Resposta rápida", "Sem demora"),
@@ -328,6 +345,13 @@ WHY_US = {
         ("bolt", "Resultados reais", "Planos ajustados aos seus objetivos."),
         ("shield", "Ambiente motivador", "Um espaço onde se sente bem-vindo."),
         ("chat", "Avaliação inicial", "Começamos por perceber o que precisa.")]),
+    "barber": ("Uma barbearia em que pode confiar", [
+        ("scissors", "Técnica apurada", "Cortes e acabamentos com precisão e atenção ao detalhe."),
+        ("star", "Barbeiros experientes", "Anos de ofício dedicados ao cuidado masculino."),
+        ("calendar", "Marcação simples", "Reserve o seu horário por telefone ou WhatsApp."),
+        ("heart", "Ambiente descontraído", "Um espaço pensado para relaxar enquanto é tratado."),
+        ("shield", "Higiene em primeiro lugar", "Material e espaço sempre cuidados."),
+        ("clock", "Pontualidade", "O seu tempo é respeitado.")]),
     "generic": ("Porque somos a escolha certa", [
         ("heart", "Atendimento próximo", "Tratamos cada cliente como único."),
         ("shield", "Confiança", "Um trabalho sério, do início ao fim."),
@@ -380,6 +404,13 @@ WHY_US_BR = {
         ("bolt", "Resultados reais", "Planos ajustados aos seus objetivos."),
         ("shield", "Ambiente motivador", "Um espaço onde você se sente bem-vindo."),
         ("chat", "Avaliação inicial", "Começamos entendendo o que você precisa.")]),
+    "barber": ("Uma barbearia em que você pode confiar", [
+        ("scissors", "Técnica apurada", "Cortes e acabamentos com precisão e atenção ao detalhe."),
+        ("star", "Barbeiros experientes", "Anos de ofício dedicados ao cuidado masculino."),
+        ("calendar", "Agendamento simples", "Reserve seu horário por telefone ou WhatsApp."),
+        ("heart", "Ambiente descontraído", "Um espaço pensado pra você relaxar enquanto é atendido."),
+        ("shield", "Higiene em primeiro lugar", "Material e espaço sempre cuidados."),
+        ("clock", "Pontualidade", "Seu tempo é respeitado.")]),
     "generic": ("Por que somos a escolha certa", [
         ("heart", "Atendimento próximo", "Tratamos cada cliente como único."),
         ("shield", "Confiança", "Um trabalho sério, do início ao fim."),
@@ -421,6 +452,11 @@ STEPS = {
         ("Plano de treino", "Montamos um plano à sua medida."),
         ("Primeiras sessões", "Começa a treinar com acompanhamento."),
         ("Evolução contínua", "Ajustamos o plano ao longo do tempo.")]),
+    "barber": ("Como funciona", [
+        ("Marque o seu horário", "Escolha o dia e a hora que lhe der jeito."),
+        ("Diga o que pretende", "Corte, barba ou os dois — à sua escolha."),
+        ("Deixe-se cuidar", "Relaxe enquanto tratamos do seu visual."),
+        ("Saia renovado", "Pronto para o que vier a seguir.")]),
     "generic": ("Como funciona", [
         ("Fale connosco", "Diga-nos o que precisa."),
         ("Proposta", "Apresentamos a melhor solução."),
@@ -459,6 +495,11 @@ STEPS_BR = {
         ("Plano de treino", "Montamos um plano sob medida pra você."),
         ("Primeiras sessões", "Você começa a treinar com acompanhamento."),
         ("Evolução contínua", "Ajustamos o plano ao longo do tempo.")]),
+    "barber": ("Como funciona", [
+        ("Marque seu horário", "Escolha o dia e a hora que for melhor pra você."),
+        ("Diga o que você quer", "Corte, barba ou os dois — à sua escolha."),
+        ("Relaxe e aproveite", "A gente cuida do seu visual."),
+        ("Saia renovado", "Pronto pra onde você for.")]),
     "generic": ("Como funciona", [
         ("Fale conosco", "Diga pra gente o que você precisa."),
         ("Proposta", "Apresentamos a melhor solução."),
@@ -493,7 +534,7 @@ FAQS = {
         ("Quanto tempo demora o serviço?", "Depende do trabalho — depois de avaliarmos o pedido, damos-lhe um prazo realista."),
         ("O orçamento tem algum custo?", "Contacte-nos para conhecer as nossas condições de orçamento.")]),
     "legal": ("Perguntas frequentes", [
-        ("Como marco uma consulta?", "Contacte-nos por telefone, email ou através do formulário de contacto e encontramos o melhor horário."),
+        ("Como marco uma consulta?", "Contacte-nos por telefone, email ou WhatsApp e encontramos o melhor horário."),
         ("A primeira consulta é paga?", "Contacte-nos para conhecer as nossas condições de consulta inicial."),
         ("O meu caso é tratado com confidencialidade?", "Sim, toda a informação partilhada é tratada com total sigilo profissional."),
         ("Fazem reuniões online?", "Sim, podemos reunir presencialmente ou por videochamada, consoante o que for mais conveniente.")]),
@@ -502,6 +543,11 @@ FAQS = {
         ("Como funciona a primeira sessão?", "Começamos por uma avaliação inicial para perceber os seus objetivos e definir o plano certo."),
         ("Posso treinar em qualquer horário?", "Contacte-nos para ver os horários disponíveis e encontrarmos o que melhor se adapta à sua rotina."),
         ("É preciso equipamento próprio?", "Depende da modalidade — contacte-nos e indicamos tudo o que precisa de trazer.")]),
+    "barber": ("Perguntas frequentes", [
+        ("Preciso de marcação?", "Recomendamos marcar com antecedência, mas contacte-nos para ver a disponibilidade na hora."),
+        ("Fazem corte e barba na mesma marcação?", "Sim, pode combinar os dois serviços — contacte-nos para confirmar o tempo necessário."),
+        ("Atendem crianças?", "Contacte-nos para confirmar se este serviço está disponível."),
+        ("Como posso cancelar ou remarcar?", "Avise-nos com antecedência por telefone ou WhatsApp e encontramos um novo horário.")]),
     "generic": ("Perguntas frequentes", [
         ("Como posso entrar em contacto?", "Por telefone, email ou WhatsApp — escolha o que for mais conveniente."),
         ("Trabalham na minha zona?", "Contacte-nos com a sua localização e confirmamos se conseguimos ajudar."),
@@ -531,7 +577,7 @@ FAQS_BR = {
         ("Quanto tempo demora o serviço?", "Depende do trabalho — depois de avaliarmos o pedido, damos um prazo realista."),
         ("O orçamento tem algum custo?", "Fale conosco para conhecer nossas condições de orçamento.")]),
     "legal": ("Perguntas frequentes", [
-        ("Como agendo uma consulta?", "Fale conosco por telefone, email ou pelo formulário de contato e encontramos o melhor horário."),
+        ("Como agendo uma consulta?", "Fale conosco por telefone, email ou WhatsApp e encontramos o melhor horário."),
         ("A primeira consulta é paga?", "Fale conosco para conhecer nossas condições de consulta inicial."),
         ("Meu caso é tratado com sigilo?", "Sim, toda informação compartilhada é tratada com total sigilo profissional."),
         ("Vocês fazem reuniões online?", "Sim, podemos nos reunir presencialmente ou por videochamada, conforme o que for melhor para você.")]),
@@ -540,6 +586,11 @@ FAQS_BR = {
         ("Como funciona a primeira sessão?", "Começamos com uma avaliação inicial para entender seus objetivos e definir o plano certo."),
         ("Posso treinar em qualquer horário?", "Fale conosco para ver os horários disponíveis e encontrarmos o que melhor se encaixa na sua rotina."),
         ("Preciso de equipamento próprio?", "Depende da modalidade — fale conosco e informamos tudo o que você precisa trazer.")]),
+    "barber": ("Perguntas frequentes", [
+        ("Preciso agendar?", "Recomendamos agendar com antecedência, mas fale conosco para ver a disponibilidade na hora."),
+        ("Vocês fazem corte e barba no mesmo horário?", "Sim, você pode combinar os dois serviços — fale conosco para confirmar o tempo necessário."),
+        ("Vocês atendem crianças?", "Fale conosco para confirmar se esse serviço está disponível."),
+        ("Como posso cancelar ou remarcar?", "Avise com antecedência por telefone ou WhatsApp e encontramos um novo horário.")]),
     "generic": ("Perguntas frequentes", [
         ("Como posso entrar em contato?", "Por telefone, email ou WhatsApp — escolha o que for mais conveniente para você."),
         ("Vocês atendem na minha região?", "Fale conosco com sua localização e confirmamos se conseguimos ajudar você."),
@@ -612,6 +663,7 @@ ICON = {
     "chat": '<path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/>',
     "pin": '<path d="M12 22s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="10" r="2.5"/>',
     "spark": '<path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/>',
+    "scissors": '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>',
 }
 
 
@@ -641,9 +693,11 @@ WA_SVG = (
 INLINE_EDITOR = """
 <div id="sw-inline-editor">
 <style>
-.sw-edit-btn{position:fixed;top:calc(4.6rem + 12px);left:50%;transform:translateX(-50%);z-index:9999;border:none;border-radius:999px;
-padding:.85rem 1.4rem;font-weight:700;font-family:inherit;font-size:.95rem;
-background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 30px -10px rgba(0,0,0,.6);cursor:pointer;}
+.sw-edit-btn{position:fixed;bottom:5.4rem;right:1.2rem;z-index:9999;border:none;border-radius:999px;
+padding:.75rem 1.2rem;font-weight:700;font-family:inherit;font-size:.88rem;
+background:var(--accent);color:var(--accent-ink);box-shadow:0 10px 30px -10px rgba(0,0,0,.6);cursor:pointer;
+opacity:.72;transition:opacity .15s ease,transform .15s ease;}
+.sw-edit-btn:hover{opacity:1;transform:translateY(-2px);}
 .sw-pencil{position:fixed;z-index:9998;width:28px;height:28px;border-radius:50%;
 border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-size:13px;line-height:1;
 cursor:pointer;display:flex;align-items:center;justify-content:center;
@@ -769,7 +823,7 @@ img{max-width:100%}
 
 header{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);background:var(--bg-blur);border-bottom:1px solid var(--line)}
 .nav{display:flex;align-items:center;justify-content:space-between;min-height:4.6rem;gap:.8rem}
-.brand{font-weight:800;font-size:1.25rem;color:#fff;display:flex;align-items:center;gap:.55rem}
+.brand{font-weight:800;font-size:1.25rem;color:var(--heading);display:flex;align-items:center;gap:.55rem}
 .brand .mark{background:linear-gradient(135deg,var(--accent),var(--accent-d));color:var(--accent-ink);border-radius:12px;width:2.3rem;height:2.3rem;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -8px var(--accent)}
 .nav-links{display:flex;gap:1.7rem;align-items:center}
 .nav-links a{font-size:.94rem;font-weight:500;color:var(--muted)}
@@ -919,10 +973,26 @@ _DARK_WORDS = {"preto", "preta", "negro", "black", "escuro", "escura", "navy",
                "grafite", "carvão", "carvao", "chumbo", "dark", "petróleo",
                "petroleo", "noite"}
 
+# When the client's colors don't clearly signal light or dark (no explicit
+# word, no hex given), fall back to what suits the niche: clean/white for
+# health & fitness (trust, clarity), dark/premium for a barbershop and
+# everything else (matches senneweb.online's own look).
+NICHE_DEFAULT_THEME = {
+    "health": "light",
+    "sports": "light",
+    "barber": "dark",
+    "food": "dark",
+    "ecommerce": "dark",
+    "legal": "dark",
+    "services": "dark",
+    "generic": "dark",
+}
 
-def _pick_theme(colors: list[str]) -> str:
-    """Dark premium by default; light when the client picked soft/pastel colours
-    (by name) or, for hex input, a visibly light primary color."""
+
+def _pick_theme(colors: list[str], niche: str = "generic") -> str:
+    """The client's explicit color choice wins when it clearly signals light
+    or dark (by name, or a visibly light/dark hex); otherwise fall back to
+    what suits the niche — see NICHE_DEFAULT_THEME."""
     named = [c for c in colors if not _HEX_RE.match(c.strip())]
     text = " ".join(_norm(c) for c in named)
     if any(w in text for w in _DARK_WORDS):
@@ -933,8 +1003,14 @@ def _pick_theme(colors: list[str]) -> str:
     if hexes:
         r, g, b = _rgb(hexes[0])
         luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-        return "light" if luminance > 0.75 else "dark"
-    return "dark"
+        if luminance > 0.75:
+            return "light"
+        if luminance < 0.25:
+            return "dark"
+        # A mid-tone color (most real picks: blue, green, red, purple...) is
+        # genuinely ambiguous on its own — let the niche break the tie
+        # instead of mechanically forcing "dark" for every non-pastel color.
+    return NICHE_DEFAULT_THEME.get(niche, "dark")
 
 
 def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> str:
@@ -1103,7 +1179,7 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
 
     accent = pal["primary"]
     r, g, b = _rgb(accent)
-    t = THEMES[_pick_theme(brief["colors"])]
+    t = THEMES[_pick_theme(brief["colors"], niche)]
     css = (
         f":root{{--bg:{t['bg']};--bg2:{t['bg2']};--bg3:{t['bg3']};"
         f"--bg-blur:{t['blur']};--line:{t['line']};--ink:{t['ink']};--muted:{t['muted']};"

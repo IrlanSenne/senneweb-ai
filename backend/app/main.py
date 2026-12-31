@@ -21,7 +21,10 @@ Routes:
   POST /upload-photos       — up to 3 of the client's own photos, when the
                               interview reaches the "photos" field
                               (has_photos=True); any slot left empty is
-                              filled with a stock photo by preview.py.
+                              filled with a stock photo by preview.py. Also
+                              doubles as the post-preview "Fotos" edit: if a
+                              preview already exists, it rebuilds it right
+                              away instead of waiting for a /chat turn.
 """
 import os
 import uuid
@@ -30,11 +33,12 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel
 
 from app.agent import logo as L
 from app.agent import photos as PH
+from app.agent import preview as P
 from app.agent import wp
 from app.agent.graph import build_graph
 from app.agent.preview import PREVIEW_DIR
@@ -194,7 +198,11 @@ async def upload_photos(thread_id: str = Form(...), files: list[UploadFile] = Fi
     remaining slot (up to 3) with a stock photo — see _template_photos.
 
     Same direct-state-update pattern as /upload-logo: this isn't a chat
-    message, so it clears pending_field itself.
+    message, so it clears pending_field itself. If a preview already exists
+    (the client got here via the post-preview "Fotos" edit, not the first
+    interview), it also rebuilds the preview and closes the edit right here
+    — same effect as graph.apply_edit, done directly since there's no chat
+    message to route through the graph.
     """
     config = {"configurable": {"thread_id": thread_id}}
     snapshot = graph.get_state(config).values
@@ -216,7 +224,22 @@ async def upload_photos(thread_id: str = Form(...), files: list[UploadFile] = Fi
 
     brief = dict(snapshot["brief"])
     brief["photo_urls"] = urls
-    graph.update_state(config, {"brief": brief, "pending_field": None, "pending_options": []})
+
+    if snapshot.get("preview_path"):  # mid post-preview edit: rebuild now, close the edit
+        market = snapshot.get("market", "pt")
+        path = P.build(brief, snapshot["template"], snapshot["content"], market)
+        summary = (
+            "Pronto, atualizei suas fotos! 🔁\n🔗 Sua pré-visualização está atualizada aqui embaixo 👇"
+            if market == "br"
+            else "Feito, atualizei as tuas fotos! 🔁\n🔗 A tua pré-visualização está atualizada aqui em baixo 👇"
+        )
+        graph.update_state(config, {
+            "brief": brief, "preview_path": str(path), "messages": [AIMessage(content=summary)],
+            "edit_target": None, "edit_awaiting_menu": False, "edit_feedback": None,
+            "pending_field": None, "pending_options": [],
+        })
+    else:
+        graph.update_state(config, {"brief": brief, "pending_field": None, "pending_options": []})
 
     return PhotosOut(photo_urls=urls)
 

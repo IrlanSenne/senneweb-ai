@@ -20,6 +20,7 @@ KITS = {
     "ecommerce": {"slug": "online-shop", "name": "Loja Online"},
     "legal": {"slug": "law-firm", "name": "Advocacia & Jurídico"},
     "sports": {"slug": "sports-fitness", "name": "Desporto & Fitness"},
+    "barber": {"slug": "barbershop", "name": "Barbearia"},
     "services": {"slug": "pro-services", "name": "Serviços & Portefólio"},
     "generic": {"slug": "generic-business", "name": "Negócio"},
 }
@@ -30,6 +31,7 @@ KITS_BR = {
     "ecommerce": {"slug": "online-shop", "name": "Loja Virtual"},
     "legal": {"slug": "law-firm", "name": "Advocacia & Jurídico"},
     "sports": {"slug": "sports-fitness", "name": "Esportes & Fitness"},
+    "barber": {"slug": "barbershop", "name": "Barbearia"},
     "services": {"slug": "pro-services", "name": "Serviços & Portfólio"},
     "generic": {"slug": "generic-business", "name": "Negócio"},
 }
@@ -43,6 +45,11 @@ KITS_BR = {
 #   health: dentist, physio, massage therapist, aesthetics, psychology
 #   food: restaurant/café/bar + "menu" (digital/QR menu clients)
 NICHE_KEYWORDS = {
+    # "barber" MUST be checked before "food" (dict order below): "bar" (food,
+    # the venue) is a substring of "barba"/"barbeiro"/"barbearia", so without
+    # this order a barber client describing "corte, barba" would wrongly
+    # match food's "bar" keyword first.
+    "barber": ["barbear", "barbeiro", "barber", "barbershop", "barba"],
     "legal": ["advo", "jurid", "jurista", "direito", "solicitador",
               "legal", "notari", "tribunal"],
     "sports": ["personal trainer", "ginasio", "academia", "gym",
@@ -60,11 +67,23 @@ NICHE_KEYWORDS = {
 }
 
 
-def choose_kit(business_type: str, market: str = "pt") -> dict:
-    """Pick the best kit for a business type. Falls back to 'generic'."""
-    text = _norm(business_type or "")
+def choose_kit(business_type: str, market: str = "pt", services: list[str] | None = None) -> dict:
+    """Pick the best kit for a business type. Falls back to 'generic'.
+
+    `services` is an optional fallback source: when business_type is a broad
+    bundled option ("Restaurante / Café") or something typo'd/vague that
+    matches no niche keyword, the client's own services text is usually more
+    concrete ("corte, barba" -> barber) and worth a second look before
+    giving up to 'generic'.
+    """
     kits = KITS_BR if market == "br" else KITS
+    text = _norm(business_type or "")
     for niche, words in NICHE_KEYWORDS.items():
         if any(word in text for word in words):
             return {"niche": niche, **kits[niche]}
+    if services:
+        services_text = _norm(" ".join(services))
+        for niche, words in NICHE_KEYWORDS.items():
+            if any(word in services_text for word in words):
+                return {"niche": niche, **kits[niche]}
     return {"niche": "generic", **kits["generic"]}

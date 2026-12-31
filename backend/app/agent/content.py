@@ -21,7 +21,10 @@ def _is_about(page: str) -> bool:
 
 class Section(BaseModel):
     heading: str = Field(description="Section heading")
-    body: str = Field(description="One short paragraph for the section")
+    body: str = Field(
+        description="A substantive paragraph for the section (3-5 sentences) — "
+        "persuasive and concrete, never a single throwaway line"
+    )
 
 
 class PageContent(BaseModel):
@@ -68,13 +71,27 @@ def write_page(
     prompt = (
         f'Escreve o conteúdo da página "{page}" de um site profissional, '
         + language_line
-        + f'Negócio: {brief["business_type"]}, chamado "{brief["name"]}".\n'
-        f'REGRA ABSOLUTA: escreve o nome EXATAMENTE como "{brief["name"]}" — '
-        "nunca o corrijas, traduzas, completes nem mudes a ortografia.\n"
+        + f'Negócio: {brief["business_type"]}.\n'
+        "O campo 'Negócio' pode ser uma categoria ampla (ex: 'Restaurante / Café' "
+        "pode ser só um dos dois), pode estar com erros de escrita, ou pode ser "
+        "vago. Interpreta o tipo de negócio MAIS PROVÁVEL cruzando esse campo com "
+        "os serviços oferecidos (abaixo) e o nome do negócio, e escreve o texto já "
+        "ajustado a essa interpretação — sem mencionar que interpretaste nada, sem "
+        "pedir esclarecimentos e sem inventar factos que não foram dados.\n"
+        "REGRA ABSOLUTA sobre o nome do negócio: NUNCA escrevas o nome tu mesmo "
+        "— nem mesmo copiando-o. Sempre que precisares de o mencionar, escreve "
+        "literalmente o marcador {NOME} (com chavetas, exatamente assim, sem "
+        "traduzir nem explicar o marcador). O nosso sistema substitui {NOME} "
+        "pelo nome real depois — isto evita erros de ortografia do nome.\n"
         + (f"Serviços oferecidos: {services}.\n" if services else "")
         + f"Cores da marca: {', '.join(brief['colors'])}.\n"
         + about_note
         + "Tom profissional, claro e acolhedor, objetivo (sem rodeios).\n"
+        "Podes ser PERSUASIVO — realça com convicção os benefícios genuínos deste "
+        "tipo de negócio — mas sem exagerar nem soar a publicidade vazia ou "
+        "cheia de adjetivos: mantém-te credível e concreto. Cada secção deve ter "
+        "um parágrafo substancial (3 a 5 frases), nunca uma ou duas linhas soltas "
+        "— a página deve parecer completa, não um esboço.\n"
         "REGRA IMPORTANTE: não inventes FACTOS sobre o negócio — nada de história, "
         "datas, números, anos de experiência, nomes de pessoas, moradas, telefones, "
         "emails nem testemunhos. Escreve apenas apresentação e benefícios genéricos "
@@ -88,4 +105,20 @@ def write_page(
         )
     )
     result: PageContent = llm.invoke(prompt)
-    return result.model_dump()
+    return _fill_name(result.model_dump(), brief["name"])
+
+
+def _fill_name(data: dict, name: str) -> dict:
+    """Replace the {NOME} marker with the real business name, EXACTLY as
+    given — a deterministic string substitution, not the LLM's own typing of
+    it, so a misspelling (seen once: "Novo" -> "Novi") can't happen again."""
+    def fix(s: str) -> str:
+        return s.replace("{NOME}", name).replace("{nome}", name)
+
+    for field in ("title", "subtitle", "cta"):
+        if field in data:
+            data[field] = fix(data[field])
+    for section in data.get("sections", []):
+        section["heading"] = fix(section.get("heading", ""))
+        section["body"] = fix(section.get("body", ""))
+    return data

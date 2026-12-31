@@ -92,6 +92,17 @@ def capture(state: InterviewState) -> dict:
         target = state["edit_target"]
         if target.startswith("page:"):
             return {"edit_feedback": last, "edit_next": "apply_edit"}
+        if target == "photos":
+            # "photos" isn't a real brief field (POST /upload-photos sets
+            # brief["photo_urls"] directly and, mid-edit, rebuilds the
+            # preview and clears edit_target itself). Landing HERE means the
+            # client typed instead of uploading — leave photo_urls alone and
+            # just close the edit without a confusing "updated!" message.
+            return {
+                "messages": [AIMessage(content="Ok, mantive as fotos atuais.")],
+                "edit_target": None, "edit_awaiting_menu": False, "edit_feedback": None,
+                "pending_field": None, "pending_options": [], "edit_next": "noop",
+            }
         brief = dict(state["brief"])
         brief[target] = Q.capture_answer(target, last, state.get("pending_options") or [], market)
         return {"brief": brief, "pending_field": None, "edit_next": "apply_edit"}
@@ -160,7 +171,9 @@ def ask(state: InterviewState) -> dict:
 def choose_template(state: InterviewState) -> dict:
     # Deterministic and silent: just record the kit. The summary is sent by
     # generate_content, so the client sees one clean message.
-    kit = T.choose_kit(state["brief"]["business_type"], state.get("market", "pt"))
+    kit = T.choose_kit(
+        state["brief"]["business_type"], state.get("market", "pt"), services=state["brief"].get("services")
+    )
     return {"template": kit}
 
 

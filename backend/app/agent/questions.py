@@ -21,6 +21,7 @@ QUESTIONS: dict[str, dict] = {
             "Saúde / Clínica / Fisioterapia",
             "Advocacia / Direito",
             "Desporto / Ginásio / Personal Trainer",
+            "Barbearia / Salão de beleza",
             "Loja online",
             "Portefólio / Serviços profissionais",
         ],
@@ -95,6 +96,7 @@ QUESTIONS_BR: dict[str, dict] = {
             "Saúde / Clínica / Fisioterapia",
             "Advocacia / Direito",
             "Esportes / Academia / Personal Trainer",
+            "Barbearia / Salão de beleza",
             "Loja virtual",
             "Portfólio / Serviços profissionais",
         ],
@@ -179,8 +181,8 @@ def default_pages_for(market: str) -> list[str]:
 # Post-interview edit menu: fixed extra targets (besides the client's own
 # pages) and how their labels map to a brief field. "Serviços" as a page
 # name maps here too (see resolve_edit_target) instead of to "page:Serviços".
-EDIT_MENU_EXTRAS = ["Cores", "Telefone", "Email", "Botão de WhatsApp"]
-EDIT_MENU_EXTRAS_BR = ["Cores", "Telefone", "Email", "Botão de WhatsApp"]
+EDIT_MENU_EXTRAS = ["Cores", "Fotos", "Telefone", "Email", "Botão de WhatsApp"]
+EDIT_MENU_EXTRAS_BR = ["Cores", "Fotos", "Telefone", "Email", "Botão de WhatsApp"]
 
 
 def edit_menu_extras_for(market: str) -> list[str]:
@@ -189,6 +191,7 @@ def edit_menu_extras_for(market: str) -> list[str]:
 
 _EDIT_EXTRA_FIELDS = {
     "cores": "colors",
+    "fotos": "photos",
     "telefone": "phone",
     "email": "email",
     "botão de whatsapp": "wants_whatsapp",
@@ -223,6 +226,7 @@ SERVICE_EXAMPLES = {
     "ecommerce": "ex: roupa, acessórios, envios para casa",
     "legal": "ex: direito criminal, tributário, direito de família",
     "sports": "ex: personal training, aulas de grupo, avaliação física",
+    "barber": "ex: corte, barba, sobrancelha",
     "services": "ex: consultoria, projetos, manutenção",
     "generic": "ex: serviço A, serviço B, serviço C",
 }
@@ -233,6 +237,7 @@ SERVICE_EXAMPLES_BR = {
     "ecommerce": "ex: roupas, acessórios, entrega em casa",
     "legal": "ex: direito criminal, tributário, direito de família",
     "sports": "ex: personal training, aulas em grupo, avaliação física",
+    "barber": "ex: corte, barba, sobrancelha",
     "services": "ex: consultoria, projetos, manutenção",
     "generic": "ex: serviço A, serviço B, serviço C",
 }
