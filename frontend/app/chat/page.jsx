@@ -61,6 +61,7 @@ export default function ChatPage() {
   const [confirmingPayment, setConfirmingPayment] = useState(false);
   const [error, setError] = useState(null);
   const [field, setField] = useState(null); // which brief field this turn asks about
+  const [options, setOptions] = useState([]); // this turn's clickable choices, if any
   const [preparing, setPreparing] = useState(false); // answering the interview's last question (slow: builds the site)
   const [checkingDomain, setCheckingDomain] = useState(false); // answering the "domain" question (live Hostinger check)
   const [color1, setColor1] = useState("#1e5fa8");
@@ -285,7 +286,7 @@ export default function ChatPage() {
   // first-time visitor stuck on a bare "failed to fetch".
   const WAKE_RETRY_DELAYS_MS = [4000, 10000, 18000];
 
-  async function sendTurn(text, attempt = 0) {
+  async function sendTurn(text, attempt = 0, displayText = undefined) {
     setLoading(true);
     setError(null);
     const isFirstCall = !threadRef.current;
@@ -304,10 +305,11 @@ export default function ChatPage() {
       threadRef.current = data.thread_id;
       setMessages((m) => [
         ...m,
-        ...(text ? [{ who: "user", text }] : []),
+        ...(text ? [{ who: "user", text: displayText ?? text }] : []),
         { who: "bot", text: data.reply },
       ]);
       setField(data.field);
+      setOptions(data.options || []);
       if (data.done) {
         setDone(true);
         setPreviewUrl(data.preview_url);
@@ -341,6 +343,13 @@ export default function ChatPage() {
     setCheckingDomain(field === "domain");
     setPreparing(field === "domain");
     sendTurn(text);
+  }
+
+  function handleOptionClick(index) {
+    if (loading || done) return;
+    const label = options[index];
+    setOptions([]);
+    sendTurn(String(index + 1), 0, label);
   }
 
   function handleConfirmColors() {
@@ -557,6 +566,21 @@ export default function ChatPage() {
                     >
                       {uploadingPhotos ? copy.sendingPhotos : copy.sendPhotos}
                     </button>
+                  </div>
+                )}
+                {options.length > 0 && field !== "colors" && (
+                  <div className="option-buttons">
+                    {options.map((opt, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        className="btn btn-option"
+                        onClick={() => handleOptionClick(i)}
+                        disabled={loading}
+                      >
+                        {opt}
+                      </button>
+                    ))}
                   </div>
                 )}
                 <div className="chat-input">
