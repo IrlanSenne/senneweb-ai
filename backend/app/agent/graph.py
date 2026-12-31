@@ -56,6 +56,7 @@ class InterviewState(TypedDict):
     content: dict | None        # LLM-written content, keyed by page name
     preview_path: str | None    # path to the rendered HTML preview
     published_url: str | None  # set once Stripe confirms payment and the site is actually published
+    stripe_subscription_id: str | None  # the recurring hosting subscription created alongside it
 
     # Post-interview edit flow (see module docstring).
     edit_awaiting_menu: bool          # just asked "what do you want to edit?"

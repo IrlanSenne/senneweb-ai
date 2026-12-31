@@ -10,17 +10,18 @@ site was blocked while setting this up; this module only covers Stripe.
 Price: the setup fee listed on the site, 59,90€, is IVA-INCLUDED (23%,
 mainland PT rate) — the client is charged exactly 59,90€, never 59,90€ on
 top of which IVA gets added. See frontend/app/chat/page.jsx's pricing copy
-for the source number. The monthly hosting fee (8,90€, also IVA-included) is
-NOT wired yet — this is only the one-time site-build + domain-registration
-charge.
+for the source number.
 
-Domain bundling: since 01/2026 the checkout charges the site fee AND the
-chosen domain's first-year registration together, as two separate line
-items — one checkout, one payment, "tudo empacotado". The domain itself is
-only actually REGISTERED via Hostinger's API after Stripe confirms payment
-(see main.py's /webhooks/stripe, and hostinger.py's purchase_domain) — and
-even then only for real once HOSTINGER_DRY_RUN=false, a deliberate manual
-switch (Hostinger has no sandbox; real money).
+Everything — site fee, the chosen domain's 1st-year registration (PT only,
+see create_setup_checkout), AND the recurring monthly hosting fee — is now
+ONE Checkout Session in mode="subscription": the one-time items are charged
+on its first invoice immediately, and the monthly price keeps billing
+automatically every month after that, no separate checkout, no manual
+monthly charge. The domain itself is only actually REGISTERED via
+Hostinger's API after Stripe confirms the first payment (see main.py's
+/webhooks/stripe, and hostinger.py's purchase_domain) — and even then only
+for real once HOSTINGER_DRY_RUN=false, a deliberate manual switch
+(Hostinger has no sandbox; real money).
 """
 import stripe
 
@@ -29,8 +30,10 @@ from app.config import settings
 stripe.api_key = settings.active_stripe_secret_key
 
 PT_SETUP_FEE_CENTS = 5990    # 59,90€, IVA included — the site's listed PT price, charged as-is
+PT_HOSTING_FEE_CENTS = 890   # 8,90€/mês, IVA included — recurring hosting + maintenance
 BR_SETUP_FEE_CENTS = 14900   # R$149,00 — the site's listed BR price. Brazil has no IVA-style
                               # inclusive-tax display requirement, so this is just the flat price.
+BR_HOSTING_FEE_CENTS = 1490  # R$14,90/mês — recurring hosting + maintenance
 
 
 def pt_setup_total_cents() -> int:
@@ -38,9 +41,19 @@ def pt_setup_total_cents() -> int:
     return PT_SETUP_FEE_CENTS
 
 
+def pt_hosting_monthly_cents() -> int:
+    """The site's listed PT monthly hosting+maintenance fee, 8,90€/mês, IVA-included."""
+    return PT_HOSTING_FEE_CENTS
+
+
 def br_setup_total_cents() -> int:
     """The site's listed BR price, R$149,00 — flat, no tax breakdown shown."""
     return BR_SETUP_FEE_CENTS
+
+
+def br_hosting_monthly_cents() -> int:
+    """The site's listed BR monthly hosting+maintenance fee, R$14,90/mês."""
+    return BR_HOSTING_FEE_CENTS
 
 
 def format_eur_cents(cents: int) -> str:
@@ -55,9 +68,10 @@ def create_setup_checkout(
     thread_id: str, business_name: str, success_url: str, cancel_url: str,
     domain: str | None = None, domain_price_cents: int | None = None,
 ) -> str:
-    """Create a one-time Checkout Session for the site-build fee, bundled with
-    the chosen domain's first-year registration (as a second line item, when
-    its price is known) so the client pays everything in one go; return the
+    """Create ONE Checkout Session (mode="subscription") that charges the
+    site-build fee + the chosen domain's first-year registration (one-time,
+    on the first invoice) AND starts the 8,90€/mês recurring hosting fee —
+    a single payment now, then automatic monthly billing after. Returns the
     checkout URL. The domain is registered separately, only after payment
     (see module docstring) — this function only charges for it."""
     if not settings.active_stripe_secret_key:
@@ -86,8 +100,20 @@ def create_setup_checkout(
             },
             "quantity": 1,
         })
+    line_items.append({
+        "price_data": {
+            "currency": "eur",
+            "unit_amount": pt_hosting_monthly_cents(),
+            "recurring": {"interval": "month"},
+            "product_data": {
+                "name": "Hospedagem e manutenção mensal",
+                "description": "Cobrado todos os meses a partir de hoje (inclui IVA a 23%).",
+            },
+        },
+        "quantity": 1,
+    })
     session = stripe.checkout.Session.create(
-        mode="payment",
+        mode="subscription",
         # payment_method_types omitted on purpose: Checkout then shows every
         # method enabled in the Stripe Dashboard (card, Multibanco, MB WAY...)
         # automatically — that field is for the PaymentIntents API, not Checkout.
@@ -97,13 +123,12 @@ def create_setup_checkout(
         client_reference_id=thread_id,
         metadata={"thread_id": thread_id, "domain": domain or ""},
         # Native Stripe field for a NIF/VAT number — optional, validated by
-        # Stripe, and attached to the invoice below (no custom field needed).
+        # Stripe, and attached to every invoice (no custom field needed).
+        # invoice_creation isn't a thing here: a subscription always bills
+        # through invoices, including this first one — Stripe emails each
+        # one automatically if "Email invoices to customers" is on in
+        # Dashboard > Settings > Invoicing (an account setting, not code).
         tax_id_collection={"enabled": True, "required": "if_supported"},
-        # Generates a real PDF invoice (with the NIF, if given) for this
-        # payment — Stripe emails it automatically if "Email invoices to
-        # customers" is on in Dashboard > Settings > Invoicing (not
-        # something this code can turn on; it's a Stripe account setting).
-        invoice_creation={"enabled": True},
     )
     return session.url
 
@@ -111,33 +136,48 @@ def create_setup_checkout(
 def create_setup_checkout_br(
     thread_id: str, business_name: str, success_url: str, cancel_url: str,
 ) -> str:
-    """Create a one-time Checkout Session for the BR market's site-build fee,
-    R$149,00 — Stripe processes BRL directly, no Pagar.me needed. The domain
-    is NOT bundled here yet: Hostinger's catalog only returns EUR prices, and
-    converting to BRL without a reliable live rate would risk over/under-
-    charging, so BR stays site-only until that's solved properly."""
+    """Create ONE Checkout Session (mode="subscription") for the BR market:
+    the R$149,00 site-build fee charged once on the first invoice, plus the
+    R$14,90/mês recurring hosting fee starting right away. Stripe processes
+    BRL directly, no Pagar.me needed. The domain is NOT bundled here yet:
+    Hostinger's catalog only returns EUR prices, and converting to BRL
+    without a reliable live rate would risk over/under-charging, so BR stays
+    site+hosting-only until that's solved properly."""
     if not settings.active_stripe_secret_key:
         raise RuntimeError("Stripe não configurado: falta STRIPE_SECRET_KEY no .env.")
 
     session = stripe.checkout.Session.create(
-        mode="payment",
-        line_items=[{
-            "price_data": {
-                "currency": "brl",
-                "unit_amount": br_setup_total_cents(),
-                "product_data": {
-                    "name": f"Criação do site — {business_name}",
-                    "description": "Taxa única de criação do site.",
+        mode="subscription",
+        line_items=[
+            {
+                "price_data": {
+                    "currency": "brl",
+                    "unit_amount": br_setup_total_cents(),
+                    "product_data": {
+                        "name": f"Criação do site — {business_name}",
+                        "description": "Taxa única de criação do site.",
+                    },
                 },
+                "quantity": 1,
             },
-            "quantity": 1,
-        }],
+            {
+                "price_data": {
+                    "currency": "brl",
+                    "unit_amount": br_hosting_monthly_cents(),
+                    "recurring": {"interval": "month"},
+                    "product_data": {
+                        "name": "Hospedagem e manutenção mensal",
+                        "description": "Cobrado todo mês a partir de hoje.",
+                    },
+                },
+                "quantity": 1,
+            },
+        ],
         success_url=success_url,
         cancel_url=cancel_url,
         client_reference_id=thread_id,
         metadata={"thread_id": thread_id},
         tax_id_collection={"enabled": True, "required": "if_supported"},
-        invoice_creation={"enabled": True},
     )
     return session.url
 

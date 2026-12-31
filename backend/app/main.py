@@ -137,7 +137,8 @@ class BriefSummary(BaseModel):
     domain: str | None = None
     domain_price: str | None = None  # e.g. "17,99€/ano (estimado, IVA incluído)"
     site_price: str  # e.g. "59,90€"
-    total_price: str  # site + domain (what's actually charged now)
+    total_price: str  # site + domain (what's charged on the first invoice, today)
+    monthly_price: str  # e.g. "8,90€/mês" — recurring, starts billing from today
     colors: list[str] = []
     pages: list[str] = []
 
@@ -230,6 +231,7 @@ def chat(body: ChatIn):
                 domain_price=None,
                 site_price=PAY.format_brl_cents(site_cents),
                 total_price=PAY.format_brl_cents(site_cents),
+                monthly_price=PAY.format_brl_cents(PAY.br_hosting_monthly_cents()) + "/mês",
                 colors=brief.get("colors") or [],
                 pages=brief.get("pages") or [],
             )
@@ -243,6 +245,7 @@ def chat(body: ChatIn):
                 domain_price=H.domain_annual_price_text(domain) if domain else None,
                 site_price=PAY.format_eur_cents(site_cents),
                 total_price=PAY.format_eur_cents(site_cents + (domain_cents or 0)),
+                monthly_price=PAY.format_eur_cents(PAY.pt_hosting_monthly_cents()) + "/mês",
                 colors=brief.get("colors") or [],
                 pages=brief.get("pages") or [],
             )
@@ -467,7 +470,7 @@ async def stripe_webhook(request: Request):
     title = brief["name"]
     slug = f"preview-{Path(path).stem}"
     url = wp.publish_preview_file(title, path, slug)
-    graph.update_state(config, {"published_url": url})
+    graph.update_state(config, {"published_url": url, "stripe_subscription_id": session.get("subscription")})
 
     # Domain was charged together with the site (PT only, see payments.py —
     # BR's checkout doesn't bill for it yet) — register it now that payment

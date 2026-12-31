@@ -141,9 +141,11 @@ export default function ChatPage() {
         confirmDomainNone: "ainda não escolhido",
         confirmColors: "Cores",
         confirmPages: "Páginas",
-        confirmSiteLine: "Criação do site (IVA incluído)",
-        confirmDomainLine: "Domínio (1º ano, IVA incluído)",
+        confirmSiteLine: "Criação do site",
+        confirmDomainLine: "Domínio (1º ano)",
         confirmTotal: "Total a pagar agora",
+        confirmMonthlyNote: (monthly) =>
+          `A partir de hoje, ${monthly} de hospedagem e manutenção — cobrado automaticamente todo mês, até você cancelar.`,
         confirmPriceLabel: "Valor a pagar agora:",
         confirmButton: "Confirmar e ir para o pagamento",
         confirmCancel: "Voltar",
@@ -224,6 +226,8 @@ export default function ChatPage() {
         confirmSiteLine: "Criação do site (IVA incluído)",
         confirmDomainLine: "Domínio (1º ano, IVA incluído)",
         confirmTotal: "Total a pagar agora",
+        confirmMonthlyNote: (monthly) =>
+          `A partir de hoje, ${monthly} de alojamento e manutenção — cobrado automaticamente todos os meses, até cancelares.`,
         confirmPriceLabel: "Valor a pagar agora:",
         confirmButton: "Confirmar e ir para o pagamento",
         confirmCancel: "Voltar",
@@ -868,6 +872,7 @@ export default function ChatPage() {
               <span>{copy.confirmTotal}</span>
               <strong>{summary.total_price}</strong>
             </div>
+            <p className="modal-note">{copy.confirmMonthlyNote(summary.monthly_price)}</p>
             <div className="modal-actions">
               <button className="btn btn-ghost-chat" onClick={() => setShowCheckoutConfirm(false)}>
                 {copy.confirmCancel}
