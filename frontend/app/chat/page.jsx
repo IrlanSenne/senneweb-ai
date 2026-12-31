@@ -128,6 +128,7 @@ export default function ChatPage() {
         checkoutError: "Não consegui iniciar o pagamento. Tente novamente.",
         pricingEyebrow: "Preço simples e transparente",
         price: "R$149",
+        priceNote: "",
         permoHtml: (
           <>
             pagamento único · depois <b>R$14,90/mês</b>
@@ -192,9 +193,10 @@ export default function ChatPage() {
         checkoutError: "Não consegui iniciar o pagamento. Tenta novamente.",
         pricingEyebrow: "Preço simples e transparente",
         price: "59,90€",
+        priceNote: "IVA incluído",
         permoHtml: (
           <>
-            arranque único · depois <b>8,90€/mês</b>
+            arranque único · depois <b>8,90€/mês</b> (IVA incluído)
           </>
         ),
         incl: [
@@ -658,7 +660,10 @@ export default function ChatPage() {
         <div className="wrap">
           <div className="pcard">
             <span className="eyebrow">{copy.pricingEyebrow}</span>
-            <div className="price">{copy.price}</div>
+            <div className="price">
+              {copy.price}
+              {copy.priceNote && <span className="price-note"> ({copy.priceNote})</span>}
+            </div>
             <div className="permo">{copy.permoHtml}</div>
             <ul className="incl">
               {copy.incl.map((item) => (

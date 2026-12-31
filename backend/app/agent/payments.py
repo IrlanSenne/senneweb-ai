@@ -7,10 +7,11 @@ and exercised for real before ever touching a live key.
 Pagar.me (BR market, Pix/boleto) is NOT wired here yet — access to their
 site was blocked while setting this up; this module only covers Stripe.
 
-Price: the setup fee listed on the site (59,90€), +23% IVA (mainland PT
-rate) added at checkout — see frontend/app/chat/page.jsx's pricing copy for
-the source numbers. The monthly hosting+domain fee (8,90€+IVA) is NOT
-wired yet — this is only the one-time site-build charge.
+Price: the setup fee listed on the site, 59,90€, is IVA-INCLUDED (23%,
+mainland PT rate) — the client is charged exactly 59,90€, never 59,90€ on
+top of which IVA gets added. See frontend/app/chat/page.jsx's pricing copy
+for the source number. The monthly hosting+domain fee (8,90€, also
+IVA-included) is NOT wired yet — this is only the one-time site-build charge.
 """
 import stripe
 
@@ -18,13 +19,12 @@ from app.config import settings
 
 stripe.api_key = settings.stripe_secret_key
 
-PT_SETUP_FEE_CENTS = 5990   # 59,90€, pre-IVA — the site's listed PT price
-PT_IVA_RATE = 0.23          # mainland Portugal standard rate (2026)
+PT_SETUP_FEE_CENTS = 5990   # 59,90€, IVA included — the site's listed PT price, charged as-is
 
 
 def pt_setup_total_cents() -> int:
-    """59,90€ + 23% IVA, rounded to the cent."""
-    return round(PT_SETUP_FEE_CENTS * (1 + PT_IVA_RATE))
+    """The site's listed PT price, 59,90€ — already IVA-included, charged as-is."""
+    return PT_SETUP_FEE_CENTS
 
 
 def create_setup_checkout(

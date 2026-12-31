@@ -605,15 +605,15 @@ def hero_copy(niche: str, name: str, market: str = "pt") -> tuple[str, str, str]
     return title.format(name=name), sub.format(name=name), cta
 
 
-def _template_photos(brief: dict, niche: str) -> list[str]:
+def _template_photos(brief: dict, niche: str, specialty: str | None) -> list[str]:
     """Exactly 3 photo URLs, for the hero / "why us" / CTA band slots — the
     client's own uploaded photos first (agent/photos.py + POST
-    /upload-photos), stock niche photos filling whatever's left. Never the
-    same photo twice (see images.distinct_photos)."""
+    /upload-photos), stock niche/specialty photos filling whatever's left.
+    Never the same photo twice (see images.distinct_photos)."""
     own = [u for u in (brief.get("photo_urls") or []) if u][:3]
     if len(own) >= 3:
         return own[:3]
-    return own + IMG.distinct_photos(niche, brief["name"], count=3 - len(own))
+    return own + IMG.distinct_photos(niche, brief["name"], count=3 - len(own), specialty=specialty)
 
 
 def _hero_art(pal: dict, niche: str) -> str:
@@ -1035,7 +1035,7 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
     # same photo twice: the client's own uploaded photos first (see
     # agent/photos.py + POST /upload-photos), stock niche photos filling
     # whatever slots are left — see _template_photos below.
-    hero_img, mid_img, cta_img = _template_photos(brief, niche)
+    hero_img, mid_img, cta_img = _template_photos(brief, niche, kit.get("specialty"))
     h_title, h_sub, h_cta = hero_copy(niche, name, market)
 
     pages = list(content.items())

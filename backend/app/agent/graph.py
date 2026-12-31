@@ -62,6 +62,7 @@ class InterviewState(TypedDict):
     edit_next: str | None             # routing hint capture() leaves for route()
 
     domain_note: str | None           # ask()'s message when a tried domain wasn't available
+    domain_alternatives: list[str]    # real, available alternatives offered on the last retry (for button selection)
 
 
 def _last_human(messages: list[AnyMessage]) -> str:
@@ -151,40 +152,71 @@ def capture(state: InterviewState) -> dict:
             if Q.looks_like_skip(last):
                 brief["has_photos"] = False
         elif field == "domain":
-            note, failed = _check_domain(brief, last, market)
+            offered = state.get("domain_alternatives") or []
+            note, failed, alternatives = _check_domain(brief, last, market, offered)
             if note:  # not available — re-ask (with real alternatives), keep the field open
                 return {
                     "brief": brief, "pending_field": field, "pending_options": [],
-                    "domain_note": note, "edit_next": None,
+                    "domain_note": note, "domain_alternatives": alternatives, "edit_next": None,
                 }
             if failed:  # Hostinger errored — don't block the interview, but say so honestly
                 brief["domain_check_failed"] = True
+            return {
+                "brief": brief, "pending_field": None, "pending_options": [],
+                "domain_alternatives": [], "edit_next": None,
+            }
         else:
             brief[field] = Q.capture_answer(field, last, state.get("pending_options") or [], market)
     return {"brief": brief, "pending_field": None, "pending_options": [], "edit_next": None}
 
 
 # Broader pool tried for alternatives (same name, other TLDs) when the
-# client's first choice is taken — market-ordered so the most relevant TLD
-# for them comes first.
+# client's first choice is taken. Deliberately ONLY .com/.pt (resp. .com.br)
+# — .online/.store etc. are real and available but look low-quality for most
+# of these businesses, so they're never offered even when they'd pad the
+# alternatives list to 3.
 DOMAIN_ALT_TLDS = {
-    "pt": ["pt", "com", "online", "store", "net"],
-    "br": ["com.br", "com", "online", "store", "net"],
+    "pt": ["pt", "com"],
+    "br": ["com.br", "com"],
 }
 
 
-def _check_domain(brief: dict, last: str, market: str) -> tuple[str | None, bool]:
+def _check_domain(
+    brief: dict, last: str, market: str, offered: list[str]
+) -> tuple[str | None, bool, list[str]]:
     """Live Hostinger availability check for the "domain" field.
 
-    Returns (retry_note, api_failed). brief["domain"] is set directly:
+    `offered` is whatever alternatives were shown on the PREVIOUS turn (empty
+    the first time). Returns (retry_note, api_failed, new_alternatives).
+    brief["domain"] is set directly:
     - available: the chosen domain (success)
     - client explicitly skipped, or the API errored: "" (don't block either way)
-    retry_note is only set when the domain is taken — it then lists real,
-    currently-available alternatives so the client can just pick one.
+    retry_note is only set when the domain is taken — new_alternatives then
+    lists real, currently-available options (also fed to ask() as real
+    clickable buttons, not just text) so the client can just pick one
+    instead of retyping a whole domain.
     """
     if Q.looks_like_skip(last):
         brief["domain"] = ""
-        return None, False
+        return None, False, []
+
+    # Picking a previously-offered alternative by number ("2") must NOT be
+    # treated as a brand-new domain name to check — re-verify it's still free
+    # (cheap, avoids a staleness race) and take it directly.
+    choice = Q.parse_choice(last, offered)
+    if choice:
+        picked = offered[choice - 1]
+        name, tld = picked.rsplit(".", 1)
+        try:
+            results = H.check_availability(name, [tld])
+        except Exception:  # noqa: BLE001
+            brief["domain"] = ""
+            return None, True, []
+        if any(r["domain"] == picked and r.get("is_available") and not r.get("is_premium") for r in results):
+            brief["domain"] = picked
+            return None, False, []
+        # Someone else grabbed it in the meantime — fall through to a normal
+        # check of "2" as literal text, which will cleanly fail and re-offer.
 
     name, explicit_tld = Q.parse_domain(last)
     if not name:
@@ -192,19 +224,19 @@ def _check_domain(brief: dict, last: str, market: str) -> tuple[str | None, bool
             "Não percebi esse domínio — escreve só o nome (ex: nomedosite.pt)."
             if market != "br"
             else "Não entendi esse domínio — escreve só o nome (ex: nomedosite.com.br)."
-        ), False
+        ), False, []
     tlds = [explicit_tld] if explicit_tld else DOMAIN_DEFAULT_TLDS.get(market, DOMAIN_DEFAULT_TLDS["pt"])
 
     try:
         results = H.check_availability(name, tlds)
     except Exception:  # noqa: BLE001 — Hostinger down/misconfigured: don't block the interview
         brief["domain"] = ""
-        return None, True
+        return None, True, []
 
     available = [r["domain"] for r in results if r.get("is_available") and not r.get("is_premium")]
     if available:
         brief["domain"] = available[0]
-        return None, False
+        return None, False, []
 
     # Taken everywhere tried — look for real, available alternatives with the
     # SAME name in other TLDs before giving up (still "makes sense" with the
@@ -223,18 +255,18 @@ def _check_domain(brief: dict, last: str, market: str) -> tuple[str | None, bool
     if alternatives:
         options = "\n".join(f"{i}) {d}" for i, d in enumerate(alternatives, 1))
         tail = (
-            "Escreve uma destas opções livres, ou tenta outro nome:"
+            "Escolhe uma destas opções livres, ou escreve outro nome:"
             if market != "br"
-            else "Escreve uma dessas opções livres, ou tenta outro nome:"
+            else "Escolhe uma dessas opções livres, ou escreva outro nome:"
         )
-        return f"{taken_msg} {tail}\n{options}", False
+        return f"{taken_msg} {tail}\n{options}", False, alternatives
 
     retry_hint = (
         "Tenta outro nome, ou escreve 'ainda não sei' para decidirmos mais tarde."
         if market != "br"
         else "Tenta outro nome, ou escreve 'ainda não sei' pra decidir depois."
     )
-    return f"{taken_msg} {retry_hint}", False
+    return f"{taken_msg} {retry_hint}", False, []
 
 
 def ask(state: InterviewState) -> dict:
@@ -243,6 +275,7 @@ def ask(state: InterviewState) -> dict:
     spec = Q.questions_for(market)[field]
     if field == "domain" and state.get("domain_note"):
         lines = [state["domain_note"]]
+        options = state.get("domain_alternatives") or []
     else:
         lines = [spec["intro"]]
         for i, option in enumerate(spec["options"], 1):
@@ -253,10 +286,11 @@ def ask(state: InterviewState) -> dict:
             hint = Q.service_examples_for(market).get(niche, hint)
         if hint:
             lines.append(f"({hint})")
+        options = spec["options"]
     return {
         "messages": [AIMessage(content="\n".join(lines))],
         "pending_field": field,
-        "pending_options": spec["options"],
+        "pending_options": options,
         "domain_note": None,
     }
 

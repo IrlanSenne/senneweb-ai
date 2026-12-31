@@ -28,14 +28,26 @@ NICHE_PHOTOS = {
     "generic": ["1497366811353-6870744d04b2", "1507003211169-0a1dd7228f2d", "1522071820081-009f0129c71c"],
 }
 
+# Override for specialties that would otherwise look visibly wrong under
+# their niche's default photos (e.g. a massage client getting a dental
+# X-ray — the "health" niche's photos skew dentist/clinic). Keyed by the
+# exact label SPECIALTIES (templates.py) produces. Not every specialty has
+# one yet — those fall back to the niche pool above, which is still at
+# least generically plausible (a reception desk, a professional at work).
+SPECIALTY_PHOTOS = {
+    "Massoterapia / Massagem Terapêutica": [
+        "1544161515-4ab6ce6db874", "1600334089648-b0d9d3028eb2", "1519823551278-64ac92734fb1",
+    ],
+}
 
-def distinct_photos(niche: str, seed: str, count: int = 3) -> list[str]:
+
+def distinct_photos(niche: str, seed: str, count: int = 3, specialty: str | None = None) -> list[str]:
     """`count` DISTINCT stock photo URLs for this niche, deterministic by
     seed (same business -> same photos every rebuild). Every niche above has
     at least 3 entries, so for the template's normal count=3 this never
     repeats a photo across the page — the one thing that looked broken
     before (hero and CTA band landing on the same image for some names)."""
-    photos = list(NICHE_PHOTOS.get(niche) or NICHE_PHOTOS["generic"])
+    photos = list(SPECIALTY_PHOTOS.get(specialty or "") or NICHE_PHOTOS.get(niche) or NICHE_PHOTOS["generic"])
     start = int(hashlib.md5(seed.encode()).hexdigest(), 16) % len(photos)
     rotated = photos[start:] + photos[:start]  # stable starting point, still a cycle
     chosen = (rotated * ((count // len(rotated)) + 1))[:count]

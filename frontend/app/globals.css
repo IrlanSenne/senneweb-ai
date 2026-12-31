@@ -548,6 +548,12 @@ footer {
   line-height: 1;
   margin-top: 0.3rem;
 }
+.price-note {
+  font-family: "Inter", sans-serif;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: var(--muted);
+}
 .permo {
   color: var(--muted);
   margin-top: 0.6rem;
