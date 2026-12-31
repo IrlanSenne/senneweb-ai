@@ -25,7 +25,8 @@ npm-debug.log*
 # Internal planning doc — kept private (business model / pricing)
 PLANO.md
 
-# Generated website previews (dev output) + clients' uploaded logos
+# Generated website previews (dev output) + clients' uploaded logos/photos
 previews/
 backend/logos/
+backend/photos/
 backend/backups/

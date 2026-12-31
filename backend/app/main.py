@@ -18,6 +18,10 @@ Routes:
                               the "logo" field (has_content=True): validates
                               it, extracts its brand colors into the brief and
                               serves it back for the preview to embed.
+  POST /upload-photos       — up to 3 of the client's own photos, when the
+                              interview reaches the "photos" field
+                              (has_photos=True); any slot left empty is
+                              filled with a stock photo by preview.py.
 """
 import os
 import uuid
@@ -30,6 +34,7 @@ from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 
 from app.agent import logo as L
+from app.agent import photos as PH
 from app.agent import wp
 from app.agent.graph import build_graph
 from app.agent.preview import PREVIEW_DIR
@@ -67,6 +72,9 @@ app.mount("/previews", StaticFiles(directory=str(PREVIEW_DIR)), name="previews")
 L.LOGO_DIR.mkdir(exist_ok=True)
 app.mount("/logos", StaticFiles(directory=str(L.LOGO_DIR)), name="logos")
 
+PH.PHOTOS_DIR.mkdir(exist_ok=True)
+app.mount("/photos", StaticFiles(directory=str(PH.PHOTOS_DIR)), name="photos")
+
 
 class ChatIn(BaseModel):
     thread_id: str | None = None
@@ -94,6 +102,10 @@ class PublishOut(BaseModel):
 class LogoOut(BaseModel):
     colors: list[str]
     logo_url: str
+
+
+class PhotosOut(BaseModel):
+    photo_urls: list[str]
 
 
 @app.get("/health")
@@ -172,6 +184,41 @@ async def upload_logo(thread_id: str = Form(...), file: UploadFile = File(...)):
     graph.update_state(config, {"brief": brief, "pending_field": None, "pending_options": []})
 
     return LogoOut(colors=colors, logo_url=logo_url)
+
+
+@app.post("/upload-photos", response_model=PhotosOut)
+async def upload_photos(thread_id: str = Form(...), files: list[UploadFile] = File(...)):
+    """Called when the interview is waiting on the "photos" field
+    (field=="photos" in /chat's response, has_photos=True). Validates each
+    image (1-3 of them) and writes brief["photo_urls"]; preview.py fills any
+    remaining slot (up to 3) with a stock photo — see _template_photos.
+
+    Same direct-state-update pattern as /upload-logo: this isn't a chat
+    message, so it clears pending_field itself.
+    """
+    config = {"configurable": {"thread_id": thread_id}}
+    snapshot = graph.get_state(config).values
+    if not snapshot:
+        raise HTTPException(400, "Conversa inválida ou expirada. Recarregue a página.")
+    if not files:
+        raise HTTPException(400, "Envie pelo menos uma foto.")
+    if len(files) > PH.MAX_PHOTOS:
+        raise HTTPException(400, f"Envie no máximo {PH.MAX_PHOTOS} fotos.")
+
+    urls: list[str] = []
+    for i, file in enumerate(files):
+        data = await file.read()
+        ok, message = PH.validate(data, file.filename or "")
+        if not ok:
+            raise HTTPException(400, message)
+        path = PH.save(thread_id, i, data, file.filename or "")
+        urls.append(f"{BACKEND_PUBLIC_URL}/photos/{path.name}")
+
+    brief = dict(snapshot["brief"])
+    brief["photo_urls"] = urls
+    graph.update_state(config, {"brief": brief, "pending_field": None, "pending_options": []})
+
+    return PhotosOut(photo_urls=urls)
 
 
 @app.post("/publish", response_model=PublishOut)

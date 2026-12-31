@@ -547,23 +547,22 @@ FAQS_BR = {
         ("Como funciona o processo?", "Começamos entendendo o que você precisa e, a partir daí, propomos a melhor solução para você.")]),
 }
 
-# Gallery section heading per niche — shared by PT and BR (same wording works
-# in both variants).
-GALLERY_TITLES = {
-    "health": "O nosso espaço",
-    "food": "O nosso ambiente",
-    "ecommerce": "Os nossos produtos",
-    "services": "O nosso trabalho",
-    "legal": "O nosso escritório",
-    "sports": "O nosso espaço",
-    "generic": "Conheça-nos",
-}
-
 
 def hero_copy(niche: str, name: str, market: str = "pt") -> tuple[str, str, str]:
     hero = HERO_BR if market == "br" else HERO
     title, sub, cta = hero.get(niche, hero["generic"])
     return title.format(name=name), sub.format(name=name), cta
+
+
+def _template_photos(brief: dict, niche: str) -> list[str]:
+    """Exactly 3 photo URLs, for the hero / "why us" / CTA band slots — the
+    client's own uploaded photos first (agent/photos.py + POST
+    /upload-photos), stock niche photos filling whatever's left. Never the
+    same photo twice (see images.distinct_photos)."""
+    own = [u for u in (brief.get("photo_urls") or []) if u][:3]
+    if len(own) >= 3:
+        return own[:3]
+    return own + IMG.distinct_photos(niche, brief["name"], count=3 - len(own))
 
 
 def _hero_art(pal: dict, niche: str) -> str:
@@ -822,6 +821,14 @@ section.soft .card{background:var(--bg3)}
 .feat .ic{flex:none;width:2.8rem;height:2.8rem;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line)}
 .feat h3{font-size:1.08rem;margin-bottom:.25rem}
 .feat p{color:var(--muted);font-size:.95rem}
+.feat-col{grid-template-columns:1fr;gap:1.4rem}
+
+/* Image-beside-text layout — same visual language as the hero/CTA band
+   (see .hero-grid/.hero-art, .cta-grid/.cta-art), reused by the "why us"
+   section so its photo slot isn't a one-off. */
+.imgtext{display:grid;grid-template-columns:.95fr 1.05fr;gap:3.5rem;align-items:center}
+.imgtext-art img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:20px;border:1px solid var(--img-bd);box-shadow:0 30px 64px -26px rgba(0,0,0,.4)}
+@media(max-width:860px){.imgtext{grid-template-columns:1fr}.imgtext-art{order:-1}}
 
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4rem}
 .step{background:var(--bg3);border:1px solid var(--line);border-radius:16px;padding:1.7rem}
@@ -833,11 +840,6 @@ section.soft .card{background:var(--bg3)}
 
 .about{max-width:58rem;margin:0 auto}
 .about .cards{text-align:left}
-
-.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
-.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;border:1px solid var(--img-bd)}
-@media(max-width:860px){.gallery{grid-template-columns:1fr 1fr}}
-@media(max-width:520px){.gallery{grid-template-columns:1fr}}
 
 .faq{max-width:46rem;margin:0 auto;display:flex;flex-direction:column;gap:.9rem}
 .faq details{background:var(--bg3);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;transition:border-color .15s ease}
@@ -953,7 +955,11 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
         'style="width:100%;height:100%;object-fit:contain;border-radius:10px">'
         if logo_url else _niche_svg(niche, 19, "#fff")
     )
-    hero_img = IMG.hero_image_url(niche, brief["name"])
+    # 3 photos for the whole template (hero / "why us" / CTA band), never the
+    # same photo twice: the client's own uploaded photos first (see
+    # agent/photos.py + POST /upload-photos), stock niche photos filling
+    # whatever slots are left — see _template_photos below.
+    hero_img, mid_img, cta_img = _template_photos(brief, niche)
     h_title, h_sub, h_cta = hero_copy(niche, name, market)
 
     pages = list(content.items())
@@ -988,21 +994,9 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
             f'{_cards(sp.get("sections", []), niche)}</div></section>'
         )
 
-    # gallery — a handful of real-looking niche photos beyond just the hero,
-    # so the page has more than one image. Skipped only if somehow empty.
-    gallery_imgs = IMG.gallery_images(niche, brief["name"], count=3)
-    gallery_sec = ""
-    if gallery_imgs:
-        gallery_title = GALLERY_TITLES.get(niche, GALLERY_TITLES["generic"])
-        gallery_sec = (
-            f'<section class="block soft"><div class="wrap">'
-            f'{_head("Galeria", gallery_title)}'
-            f'<div class="gallery">'
-            + "".join(f'<img src="{u}" alt="{esc(brief["business_type"])}" loading="lazy">' for u in gallery_imgs)
-            + '</div></div></section>'
-        )
-
-    # why-us feature grid (niche-generic)
+    # why-us feature list (niche-generic, true, no invented facts) — paired
+    # with the template's 2nd photo in the same image-beside-text layout as
+    # the hero and CTA band, replacing what used to be a separate gallery.
     why_title, why_items = (WHY_US_BR if is_br else WHY_US).get(niche, (WHY_US_BR if is_br else WHY_US)["generic"])
     why_feat = "".join(
         f'<div class="item"><div class="ic">{_icon(ic, 22)}</div>'
@@ -1010,8 +1004,12 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
         for ic, t, d in why_items
     )
     whyus_sec = (
-        f'<section class="block"><div class="wrap">'
-        f'{_head("Por que nós" if is_br else "Porquê nós", why_title)}<div class="feat">{why_feat}</div></div></section>'
+        f'<section class="block"><div class="wrap imgtext">'
+        f'<div class="imgtext-art"><img src="{mid_img}" alt="{esc(brief["business_type"])}" loading="lazy"></div>'
+        f'<div class="imgtext-text">'
+        f'{_head("Por que nós" if is_br else "Porquê nós", why_title)}'
+        f'<div class="feat feat-col">{why_feat}</div>'
+        f'</div></div></section>'
     )
 
     # about — ALL generated sections as cards (content.py already writes 2-3
@@ -1123,7 +1121,6 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
 
     cta_band_src = CTA_BAND_BR if is_br else CTA_BAND
     cta_title, cta_para = cta_band_src.get(niche, cta_band_src["generic"])
-    cta_img = IMG.hero_image_url(niche, brief["name"] + "::cta")
     saber_mais = "Saiba mais" if is_br else "Saber mais"
     contato_heading = "Contato" if is_br else "Contacto"
 
@@ -1161,7 +1158,6 @@ def render_html(brief: dict, kit: dict, content: dict, market: str = "pt") -> st
 <div class="vband"><div class="wrap"><div class="grid">{value_tiles}</div></div></div>
 
 {services_sec}
-{gallery_sec}
 {whyus_sec}
 {about_sec}
 {faq_sec}

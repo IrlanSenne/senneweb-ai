@@ -65,6 +65,8 @@ export default function ChatPage() {
   const [market, setMarket] = useState("pt");
   const [logoFile, setLogoFile] = useState(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [photoFiles, setPhotoFiles] = useState([]);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
 
   const started = useRef(false);
   const threadRef = useRef(null);
@@ -100,6 +102,12 @@ export default function ChatPage() {
         sendingLogo: "Enviando...",
         logoSentMsg: "Enviei meu logotipo.",
         logoError: "Não consegui enviar o logotipo. Tente novamente.",
+        photosPlaceholder: "...ou escreva 'sem fotos' pra usar só as nossas",
+        photosLabel: "Suas fotos (até 3)",
+        sendPhotos: "Enviar fotos",
+        sendingPhotos: "Enviando...",
+        photosSentMsg: "Enviei minhas fotos.",
+        photosError: "Não consegui enviar as fotos. Tente novamente.",
         send: "Enviar",
         viewPreview: "Ver pré-visualização",
         waMessage: (url) =>
@@ -153,6 +161,12 @@ export default function ChatPage() {
         sendingLogo: "A enviar...",
         logoSentMsg: "Enviei o meu logótipo.",
         logoError: "Não consegui enviar o logótipo. Tenta novamente.",
+        photosPlaceholder: "...ou escreve 'sem fotos' para usar só as nossas",
+        photosLabel: "As tuas fotos (até 3)",
+        sendPhotos: "Enviar fotos",
+        sendingPhotos: "A enviar...",
+        photosSentMsg: "Enviei as minhas fotos.",
+        photosError: "Não consegui enviar as fotos. Tenta novamente.",
         send: "Enviar",
         viewPreview: "Ver pré-visualização",
         waMessage: (url) =>
@@ -278,6 +292,32 @@ export default function ChatPage() {
     } catch (e) {
       setError(e.message);
       setUploadingLogo(false);
+    }
+  }
+
+  function handlePhotoFilesChange(e) {
+    setPhotoFiles(Array.from(e.target.files || []).slice(0, 3));
+  }
+
+  async function handleUploadPhotos() {
+    if (!photoFiles.length || loading || uploadingPhotos || !threadRef.current) return;
+    setUploadingPhotos(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("thread_id", threadRef.current);
+      photoFiles.forEach((f) => form.append("files", f));
+      const res = await fetch(`${API}/upload-photos`, { method: "POST", body: form });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error((data && data.detail) || copy.photosError);
+      }
+      setPhotoFiles([]);
+      setUploadingPhotos(false);
+      sendTurn(copy.photosSentMsg);
+    } catch (e) {
+      setError(e.message);
+      setUploadingPhotos(false);
     }
   }
 
@@ -421,6 +461,27 @@ export default function ChatPage() {
                     </button>
                   </div>
                 )}
+                {field === "photos" && (
+                  <div className="color-picker-row">
+                    <label className="color-field" style={{ flex: 1 }}>
+                      <span>{copy.photosLabel}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        multiple
+                        onChange={handlePhotoFilesChange}
+                        disabled={uploadingPhotos}
+                      />
+                    </label>
+                    <button
+                      className="btn btn-primary color-confirm"
+                      onClick={handleUploadPhotos}
+                      disabled={!photoFiles.length || loading || uploadingPhotos}
+                    >
+                      {uploadingPhotos ? copy.sendingPhotos : copy.sendPhotos}
+                    </button>
+                  </div>
+                )}
                 <div className="chat-input">
                   <input
                     value={input}
@@ -431,6 +492,8 @@ export default function ChatPage() {
                         ? copy.colorsPlaceholder
                         : field === "logo"
                         ? copy.logoPlaceholder
+                        : field === "photos"
+                        ? copy.photosPlaceholder
                         : copy.inputPlaceholder
                     }
                     aria-label={copy.inputAriaLabel}

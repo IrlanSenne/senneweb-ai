@@ -122,6 +122,16 @@ def capture(state: InterviewState) -> dict:
             tokens = Q.parse_list(last)
             if P.has_recognizable_color(tokens):
                 brief["colors"] = Q.capture_answer("colors", last, [], market)
+        elif field == "photos":
+            # "photos" isn't a real brief field either (POST /upload-photos
+            # sets brief["photo_urls"] directly and clears pending_field) —
+            # landing HERE means the client typed instead. Only a clear
+            # decline ("sem fotos", "não tenho"...) should move on (by
+            # flipping has_photos back to False, which first_missing() then
+            # treats as "done, use stock photos"); anything ambiguous just
+            # re-asks, same spirit as the logo fallback above.
+            if Q.looks_like_skip(last):
+                brief["has_photos"] = False
         else:
             brief[field] = Q.capture_answer(field, last, state.get("pending_options") or [], market)
     return {"brief": brief, "pending_field": None, "pending_options": [], "edit_next": None}

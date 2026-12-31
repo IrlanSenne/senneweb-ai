@@ -60,6 +60,16 @@ QUESTIONS: dict[str, dict] = {
         "options": [],
         "free_hint": "ou, se preferir não enviar agora, escreva as cores que quer",
     },
+    "has_photos": {
+        "intro": "Já tem fotos do seu negócio, ou usamos fotos de exemplo da sua área?",
+        "options": ["Já tenho fotos", "Usem fotos de exemplo"],
+        "free_hint": "",
+    },
+    "photos": {
+        "intro": "Pode enviar até 3 fotos do seu negócio? 📸 As que enviar entram no site; o resto fica com fotos de exemplo.",
+        "options": [],
+        "free_hint": "ou escreva 'sem fotos' para usar só as nossas",
+    },
     "phone": {
         "intro": "Qual o telemóvel de contacto? (aparece no rodapé do site)",
         "options": [],
@@ -123,6 +133,16 @@ QUESTIONS_BR: dict[str, dict] = {
         "intro": "Pode enviar seu logotipo? 🖼️ A gente coloca ele no site e usa as cores dele automaticamente.",
         "options": [],
         "free_hint": "ou, se preferir não enviar agora, escreva as cores que você quer",
+    },
+    "has_photos": {
+        "intro": "Você já tem fotos do seu negócio, ou a gente usa fotos de exemplo da sua área?",
+        "options": ["Já tenho fotos", "Usem fotos de exemplo"],
+        "free_hint": "",
+    },
+    "photos": {
+        "intro": "Pode enviar até 3 fotos do seu negócio? 📸 As que você enviar entram no site; o resto fica com fotos de exemplo.",
+        "options": [],
+        "free_hint": "ou escreva 'sem fotos' pra usar só as nossas",
     },
     "phone": {
         "intro": "Qual o telefone de contato? (aparece no rodapé do site)",
@@ -232,6 +252,14 @@ def parse_choice(answer: str, options: list[str]) -> int | None:
     return None
 
 
+def looks_like_skip(answer: str) -> bool:
+    """True when the client's free text, while a photo upload is pending,
+    clearly declines it ("sem fotos", "não tenho", "agora não"...) rather
+    than just chatting ("vou enviar") — see graph.py's "photos" fallback."""
+    low = answer.strip().lower()
+    return any(w in low for w in ["não", "nao", "sem foto", "pular", "skip", "agora não", "depois"])
+
+
 def parse_list(answer: str) -> list[str]:
     """Split free text like 'azul, cinza e vermelho' into a clean list.
 
@@ -273,6 +301,13 @@ def capture_answer(field: str, answer: str, options: list[str], market: str = "p
             return False
         low = answer.lower()
         return not any(w in low for w in ["não", "nao", "criem", "cria", "crie", "façam", "facam"])
+    if field == "has_photos":
+        if choice == 1:
+            return True
+        if choice == 2:
+            return False
+        low = answer.lower()
+        return not any(w in low for w in ["não", "nao", "usem", "exemplo"])
     if field == "phone":
         return answer
     if field == "email":

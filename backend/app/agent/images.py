@@ -1,12 +1,13 @@
 """Default, generic photos per business niche for the preview.
 
-Curated, verified Unsplash CDN photos (free to hotlink, no API key). The image
-is chosen by a seed so the same business always gets the same photo (stable).
-These are generic placeholders — a client's own photos replace them later.
+Curated, verified Unsplash CDN photos (free to hotlink, no API key). Which
+photos a business gets is chosen by a seed, so the same business always gets
+the same ones (stable across edits/rebuilds). These are generic placeholders
+— a client's own photos (see agent/photos.py) replace some or all of them.
 
 Upgrade path: with a Pexels/Unsplash API key you can SEARCH by keyword for an
-exact niche match. Swap `hero_image_url` for that call — this is the only place
-that changes.
+exact niche match. Swap `distinct_photos` for that call — this is the only
+place that changes.
 """
 import hashlib
 
@@ -14,7 +15,8 @@ _U = "https://images.unsplash.com/photo-"
 _PARAMS = "?auto=format&fit=crop&w=760&h=600&q=70"
 
 # Verified photo IDs per niche (all return 200 on the Unsplash CDN). Each
-# niche has at least 3 so the gallery section never has to repeat a photo.
+# niche has at least 3 so the template never has to repeat a photo across its
+# hero / mid-page / CTA band image slots.
 NICHE_PHOTOS = {
     "health": ["1588776814546-1ffcf47267a5", "1629909613654-28e377c37b09", "1606811841689-23dfddce3e95"],
     "food": ["1511920170033-f8396924c348", "1559925393-8be0ec4767c8", "1414235077428-338989a2e8c0"],
@@ -26,20 +28,14 @@ NICHE_PHOTOS = {
 }
 
 
-def hero_image_url(niche: str, seed: str) -> str:
-    photos = NICHE_PHOTOS.get(niche) or NICHE_PHOTOS["generic"]
-    idx = int(hashlib.md5(seed.encode()).hexdigest(), 16) % len(photos)
-    return _U + photos[idx] + _PARAMS
-
-
-def gallery_images(niche: str, seed: str, count: int = 3) -> list[str]:
-    """Up to `count` DISTINCT photo URLs for this niche. Prefers excluding the
-    one already used as the hero image, but falls back to the full list
-    (hero photo included) rather than ever repeating a photo within the
-    gallery itself — two identical thumbnails side by side looks broken."""
+def distinct_photos(niche: str, seed: str, count: int = 3) -> list[str]:
+    """`count` DISTINCT stock photo URLs for this niche, deterministic by
+    seed (same business -> same photos every rebuild). Every niche above has
+    at least 3 entries, so for the template's normal count=3 this never
+    repeats a photo across the page — the one thing that looked broken
+    before (hero and CTA band landing on the same image for some names)."""
     photos = list(NICHE_PHOTOS.get(niche) or NICHE_PHOTOS["generic"])
-    hero_idx = int(hashlib.md5(seed.encode()).hexdigest(), 16) % len(photos)
-    rest = photos[:hero_idx] + photos[hero_idx + 1:]
-    pool = rest if len(rest) >= count else photos
-    chosen = pool[:count]
+    start = int(hashlib.md5(seed.encode()).hexdigest(), 16) % len(photos)
+    rotated = photos[start:] + photos[:start]  # stable starting point, still a cycle
+    chosen = (rotated * ((count // len(rotated)) + 1))[:count]
     return [_U + pid + _PARAMS for pid in chosen]

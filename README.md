@@ -153,6 +153,7 @@ npm run dev   # chat UI on :3000/chat, talking to the local backend on :8000
 | `/chat` | POST | One interview turn. `thread_id: null` starts a new conversation |
 | `/previews/{file}` | GET | The generated preview HTML, served statically |
 | `/upload-logo` | POST | Client's own logo: validates it, extracts its brand colors into the brief, embeds it in the preview |
+| `/upload-photos` | POST | Up to 3 of the client's own photos; any slot left empty falls back to a stock photo |
 | `/publish` | POST | Publishes the thread's preview to WordPress as a public page |
 
 ## Project layout
@@ -182,7 +183,9 @@ docs/        notes and decisions
 - [x] Logo upload with color extraction for the palette (has_content=True swaps
       the colors question for an upload; brand colors + the real logo feed
       straight into the preview)
-- [ ] Photo upload (up to 3)
+- [x] Photo upload (up to 3; any slot left empty falls back to a stock photo
+      from the niche), replacing the separate gallery section — the template
+      now has exactly 3 photos (hero / "why us" / CTA band), never repeated
 - [ ] Optional Instagram/Facebook fields in the client's own contact info
 - [ ] **A real LangChain `Tool` via LangGraph's `ToolNode`** for the next
       step: payments + domain availability. First place the LLM itself picks
