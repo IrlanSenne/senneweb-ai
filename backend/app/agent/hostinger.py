@@ -16,6 +16,8 @@ Roadmap after this: a graph node that suggests a domain from the business
 name, checks availability, and lets the client confirm — still no purchase.
 Purchase only gets wired in once the payment gateway is chosen.
 """
+import functools
+
 import requests
 
 from app.config import settings
@@ -43,6 +45,37 @@ def check_availability(domain: str, tlds: list[str], with_alternatives: bool = F
     r = requests.post(f"{BASE_URL}/api/domains/v1/availability", headers=_headers(), json=payload, timeout=30)
     r.raise_for_status()
     return r.json()
+
+
+@functools.lru_cache(maxsize=16)
+def domain_annual_price_cents(tld: str) -> int | None:
+    """First-year catalog price (cents, EUR) for `tld` (no leading dot, e.g.
+    "pt", "com", "com.br") — shown to the client as a symbolic estimate
+    while no real domain purchase happens yet. None if not found."""
+    items = get_catalog(category="DOMAIN", name=f".{tld.upper()}*")
+    target = f".{tld.upper()} DOMAIN"
+    for item in items:
+        if item.get("name", "").strip().upper() != target:
+            continue
+        for price in item.get("prices", []):
+            if price.get("period") == 1 and price.get("period_unit") == "year":
+                return price.get("first_period_price")
+    return None
+
+
+def domain_annual_price_text(domain: str) -> str | None:
+    """"X,XX€/ano (estimado, IVA incluído)" for `domain` ("name.tld"), or None
+    if the catalog has no matching price — purely informational display, used
+    in chat, the confirmation popup and the checkout description; no
+    purchase happens from this (see purchase_domain, still DRY_RUN-gated)."""
+    tld = domain.split(".", 1)[1] if "." in domain else ""
+    try:
+        cents = domain_annual_price_cents(tld)
+    except Exception:  # noqa: BLE001 — price is a nice-to-have, never blocks anything
+        return None
+    if cents is None:
+        return None
+    return f"{cents / 100:.2f}".replace(".", ",") + "€/ano (estimado, IVA incluído)"
 
 
 def suggest_from_description(description: str, limit: int = 5) -> dict:

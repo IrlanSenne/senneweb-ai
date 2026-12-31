@@ -90,7 +90,7 @@ QUESTIONS: dict[str, dict] = {
     "domain": {
         "intro": "Por último: que domínio gostaria para o site? Vamos já verificar se está livre. 🌐",
         "options": [],
-        "free_hint": "ex: nomedosite.pt — ou escreva 'ainda não sei' para decidirmos mais tarde",
+        "free_hint": "ex: nomedosite.pt",
     },
 }
 
@@ -170,7 +170,7 @@ QUESTIONS_BR: dict[str, dict] = {
     "domain": {
         "intro": "Por último: qual domínio você gostaria pro site? Já vamos verificar se está disponível. 🌐",
         "options": [],
-        "free_hint": "ex: nomedosite.com.br — ou escreva 'ainda não sei' pra decidir depois",
+        "free_hint": "ex: nomedosite.com.br",
     },
 }
 

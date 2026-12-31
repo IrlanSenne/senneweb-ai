@@ -47,6 +47,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel
 import stripe
 
+from app.agent import hostinger as H
 from app.agent import logo as L
 from app.agent import payments as PAY
 from app.agent import photos as PH
@@ -133,7 +134,8 @@ class BriefSummary(BaseModel):
     any other UI) reads these instead of scraping the reply's own text."""
     name: str
     business_type: str
-    domain: str | None = None  # None/"" = client skipped it ("ainda não sei")
+    domain: str | None = None
+    domain_price: str | None = None  # e.g. "17,99€/ano (estimado, IVA incluído)"
     colors: list[str] = []
     pages: list[str] = []
 
@@ -212,11 +214,13 @@ def chat(body: ChatIn):
     # serves it back under senneweb.online so the link looks like our own site.
     preview_url = f"https://senneweb.online/preview-{Path(preview_path).stem}" if preview_path else None
     brief = state.get("brief") or {}
+    domain = brief.get("domain") or None
     summary = (
         BriefSummary(
             name=brief.get("name") or "",
             business_type=brief.get("business_type") or "",
-            domain=brief.get("domain") or None,
+            domain=domain,
+            domain_price=H.domain_annual_price_text(domain) if domain else None,
             colors=brief.get("colors") or [],
             pages=brief.get("pages") or [],
         )
@@ -379,11 +383,14 @@ def create_checkout(body: CheckoutIn):
         if not snapshot.get("preview_path") or not brief:
             raise HTTPException(400, "Esta conversa ainda não tem uma pré-visualização pronta.")
 
+        domain = brief.get("domain") or None
         checkout_url = PAY.create_setup_checkout(
             thread_id=body.thread_id,
             business_name=brief["name"],
             success_url=f"{FRONTEND_PUBLIC_URL}/chat?paid=1",
             cancel_url=f"{FRONTEND_PUBLIC_URL}/chat?paid=0",
+            domain=domain,
+            domain_price_text=H.domain_annual_price_text(domain) if domain else None,
         )
     except HTTPException:
         raise

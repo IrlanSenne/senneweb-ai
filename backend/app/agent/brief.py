@@ -35,7 +35,7 @@ def empty_brief() -> dict:
         "phone": None,          # str — contact phone (required)
         "email": None,          # str — contact email ("" = client has none)
         "wants_whatsapp": None, # bool — show a WhatsApp button?
-        "domain": None,         # str — chosen + availability-checked domain; "" = skipped for now
+        "domain": None,         # str — chosen + availability-checked domain (required, no skip)
     }
 
 
@@ -63,7 +63,8 @@ def first_missing(brief: dict) -> str | None:
             continue
         value = brief.get(field)
         # None = not answered yet. For these, "" / False are valid answers.
-        if field in ("has_content", "has_photos", "wants_whatsapp", "email", "domain"):
+        # domain is NOT here on purpose: it's required, "" never counts as done.
+        if field in ("has_content", "has_photos", "wants_whatsapp", "email"):
             if value is None:
                 return field
         elif field in ("services", "colors", "pages"):

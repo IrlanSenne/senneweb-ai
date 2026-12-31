@@ -28,13 +28,25 @@ def pt_setup_total_cents() -> int:
 
 
 def create_setup_checkout(
-    thread_id: str, business_name: str, success_url: str, cancel_url: str
+    thread_id: str, business_name: str, success_url: str, cancel_url: str,
+    domain: str | None = None, domain_price_text: str | None = None,
 ) -> str:
-    """Create a one-time Checkout Session for the site-build fee; return its URL."""
+    """Create a one-time Checkout Session for the site-build fee; return its URL.
+
+    `domain`/`domain_price_text` (optional) are shown ONLY in the product
+    description, for clarity — this charge is the site build fee alone; the
+    domain itself isn't bought or billed by this checkout (see hostinger.py's
+    DRY_RUN, still the case until a live purchase flow exists)."""
     if not settings.stripe_secret_key:
         raise RuntimeError("Stripe não configurado: falta STRIPE_SECRET_KEY no .env.")
 
     total_cents = pt_setup_total_cents()
+    description = "Taxa única de criação do site (inclui IVA a 23%)."
+    if domain:
+        description += f" Domínio escolhido: {domain}"
+        if domain_price_text:
+            description += f" ({domain_price_text}, cobrado à parte, mais tarde)"
+        description += "."
     session = stripe.checkout.Session.create(
         mode="payment",
         # payment_method_types omitted on purpose: Checkout then shows every
@@ -46,7 +58,7 @@ def create_setup_checkout(
                 "unit_amount": total_cents,
                 "product_data": {
                     "name": f"Criação do site — {business_name}",
-                    "description": "Taxa única de criação do site (inclui IVA a 23%)",
+                    "description": description,
                 },
             },
             "quantity": 1,

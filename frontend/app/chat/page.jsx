@@ -823,7 +823,19 @@ export default function ChatPage() {
               </dd>
               <dt>{copy.confirmDomain}</dt>
               <dd>
-                {summary.domain ? `www.${summary.domain}` : copy.confirmDomainNone}
+                {summary.domain ? (
+                  <>
+                    www.{summary.domain}
+                    {summary.domain_price && (
+                      <>
+                        <br />
+                        <span className="muted-note">{summary.domain_price}</span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  copy.confirmDomainNone
+                )}
               </dd>
               {summary.colors?.length > 0 && (
                 <>
