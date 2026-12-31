@@ -138,10 +138,10 @@ export default function ChatPage() {
         confirmBusiness: "Negócio",
         confirmDomain: "Domínio escolhido",
         confirmDomainNone: "ainda não escolhido",
-        confirmDomainNote: "O domínio ainda não é cobrado agora — a compra e a mensalidade dele entram numa etapa seguinte, com aviso antes de qualquer cobrança.",
         confirmColors: "Cores",
         confirmPages: "Páginas",
         confirmSiteLine: "Criação do site (IVA incluído)",
+        confirmDomainLine: "Domínio (1º ano, IVA incluído)",
         confirmTotal: "Total a pagar agora",
         confirmPriceLabel: "Valor a pagar agora:",
         confirmButton: "Confirmar e ir para o pagamento",
@@ -218,10 +218,10 @@ export default function ChatPage() {
         confirmBusiness: "Negócio",
         confirmDomain: "Domínio escolhido",
         confirmDomainNone: "ainda não escolhido",
-        confirmDomainNote: "O domínio ainda não é cobrado agora — a compra e a mensalidade dele entram numa etapa seguinte, com aviso antes de qualquer cobrança.",
         confirmColors: "Cores",
         confirmPages: "Páginas",
         confirmSiteLine: "Criação do site (IVA incluído)",
+        confirmDomainLine: "Domínio (1º ano, IVA incluído)",
         confirmTotal: "Total a pagar agora",
         confirmPriceLabel: "Valor a pagar agora:",
         confirmButton: "Confirmar e ir para o pagamento",
@@ -854,14 +854,19 @@ export default function ChatPage() {
                 </>
               )}
             </dl>
-            {summary.domain && <p className="modal-note">{copy.confirmDomainNote}</p>}
             <div className="modal-price-row">
               <span>{copy.confirmSiteLine}</span>
-              <strong>{copy.price}</strong>
+              <strong>{summary.site_price}</strong>
             </div>
+            {summary.domain && summary.domain_price && (
+              <div className="modal-price-row">
+                <span>{copy.confirmDomainLine}</span>
+                <strong>{summary.domain_price}</strong>
+              </div>
+            )}
             <div className="modal-price-row modal-price-total">
               <span>{copy.confirmTotal}</span>
-              <strong>{copy.price}</strong>
+              <strong>{summary.total_price}</strong>
             </div>
             <div className="modal-actions">
               <button className="btn btn-ghost-chat" onClick={() => setShowCheckoutConfirm(false)}>

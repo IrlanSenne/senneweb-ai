@@ -10,8 +10,17 @@ site was blocked while setting this up; this module only covers Stripe.
 Price: the setup fee listed on the site, 59,90€, is IVA-INCLUDED (23%,
 mainland PT rate) — the client is charged exactly 59,90€, never 59,90€ on
 top of which IVA gets added. See frontend/app/chat/page.jsx's pricing copy
-for the source number. The monthly hosting+domain fee (8,90€, also
-IVA-included) is NOT wired yet — this is only the one-time site-build charge.
+for the source number. The monthly hosting fee (8,90€, also IVA-included) is
+NOT wired yet — this is only the one-time site-build + domain-registration
+charge.
+
+Domain bundling: since 01/2026 the checkout charges the site fee AND the
+chosen domain's first-year registration together, as two separate line
+items — one checkout, one payment, "tudo empacotado". The domain itself is
+only actually REGISTERED via Hostinger's API after Stripe confirms payment
+(see main.py's /webhooks/stripe, and hostinger.py's purchase_domain) — and
+even then only for real once HOSTINGER_DRY_RUN=false, a deliberate manual
+switch (Hostinger has no sandbox; real money).
 """
 import stripe
 
@@ -27,46 +36,55 @@ def pt_setup_total_cents() -> int:
     return PT_SETUP_FEE_CENTS
 
 
+def format_eur_cents(cents: int) -> str:
+    return f"{cents / 100:.2f}".replace(".", ",") + "€"
+
+
 def create_setup_checkout(
     thread_id: str, business_name: str, success_url: str, cancel_url: str,
-    domain: str | None = None, domain_price_text: str | None = None,
+    domain: str | None = None, domain_price_cents: int | None = None,
 ) -> str:
-    """Create a one-time Checkout Session for the site-build fee; return its URL.
-
-    `domain`/`domain_price_text` (optional) are shown ONLY in the product
-    description, for clarity — this charge is the site build fee alone; the
-    domain itself isn't bought or billed by this checkout (see hostinger.py's
-    DRY_RUN, still the case until a live purchase flow exists)."""
+    """Create a one-time Checkout Session for the site-build fee, bundled with
+    the chosen domain's first-year registration (as a second line item, when
+    its price is known) so the client pays everything in one go; return the
+    checkout URL. The domain is registered separately, only after payment
+    (see module docstring) — this function only charges for it."""
     if not settings.stripe_secret_key:
         raise RuntimeError("Stripe não configurado: falta STRIPE_SECRET_KEY no .env.")
 
-    total_cents = pt_setup_total_cents()
-    description = "Taxa única de criação do site (inclui IVA a 23%)."
-    if domain:
-        description += f" Domínio escolhido: {domain}"
-        if domain_price_text:
-            description += f" ({domain_price_text}, cobrado à parte, mais tarde)"
-        description += "."
+    line_items = [{
+        "price_data": {
+            "currency": "eur",
+            "unit_amount": pt_setup_total_cents(),
+            "product_data": {
+                "name": f"Criação do site — {business_name}",
+                "description": "Taxa única de criação do site (inclui IVA a 23%).",
+            },
+        },
+        "quantity": 1,
+    }]
+    if domain and domain_price_cents is not None:
+        line_items.append({
+            "price_data": {
+                "currency": "eur",
+                "unit_amount": domain_price_cents,
+                "product_data": {
+                    "name": f"Domínio — {domain}",
+                    "description": "Registo do domínio por 1 ano (estimado, inclui IVA a 23%).",
+                },
+            },
+            "quantity": 1,
+        })
     session = stripe.checkout.Session.create(
         mode="payment",
         # payment_method_types omitted on purpose: Checkout then shows every
         # method enabled in the Stripe Dashboard (card, Multibanco, MB WAY...)
         # automatically — that field is for the PaymentIntents API, not Checkout.
-        line_items=[{
-            "price_data": {
-                "currency": "eur",
-                "unit_amount": total_cents,
-                "product_data": {
-                    "name": f"Criação do site — {business_name}",
-                    "description": description,
-                },
-            },
-            "quantity": 1,
-        }],
+        line_items=line_items,
         success_url=success_url,
         cancel_url=cancel_url,
         client_reference_id=thread_id,
-        metadata={"thread_id": thread_id},
+        metadata={"thread_id": thread_id, "domain": domain or ""},
     )
     return session.url
 

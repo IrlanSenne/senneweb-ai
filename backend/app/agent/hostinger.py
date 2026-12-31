@@ -63,6 +63,20 @@ def domain_annual_price_cents(tld: str) -> int | None:
     return None
 
 
+def domain_item_id(tld: str) -> str | None:
+    """Catalog item id for `tld`'s 1-year registration (no leading dot) —
+    the `item_id` purchase_domain() needs. None if not found."""
+    items = get_catalog(category="DOMAIN", name=f".{tld.upper()}*")
+    target = f".{tld.upper()} DOMAIN"
+    for item in items:
+        if item.get("name", "").strip().upper() != target:
+            continue
+        for price in item.get("prices", []):
+            if price.get("period") == 1 and price.get("period_unit") == "year":
+                return price.get("id")
+    return None
+
+
 def domain_annual_price_text(domain: str) -> str | None:
     """"X,XX€/ano (estimado, IVA incluído)" for `domain` ("name.tld"), or None
     if the catalog has no matching price — purely informational display, used

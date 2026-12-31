@@ -136,6 +136,8 @@ class BriefSummary(BaseModel):
     business_type: str
     domain: str | None = None
     domain_price: str | None = None  # e.g. "17,99€/ano (estimado, IVA incluído)"
+    site_price: str  # e.g. "59,90€"
+    total_price: str  # site + domain (what's actually charged now)
     colors: list[str] = []
     pages: list[str] = []
 
@@ -215,18 +217,20 @@ def chat(body: ChatIn):
     preview_url = f"https://senneweb.online/preview-{Path(preview_path).stem}" if preview_path else None
     brief = state.get("brief") or {}
     domain = brief.get("domain") or None
-    summary = (
-        BriefSummary(
+    summary = None
+    if preview_path:
+        site_cents = PAY.pt_setup_total_cents()
+        domain_cents = H.domain_annual_price_cents(domain.split(".", 1)[1]) if domain else None
+        summary = BriefSummary(
             name=brief.get("name") or "",
             business_type=brief.get("business_type") or "",
             domain=domain,
             domain_price=H.domain_annual_price_text(domain) if domain else None,
+            site_price=PAY.format_eur_cents(site_cents),
+            total_price=PAY.format_eur_cents(site_cents + (domain_cents or 0)),
             colors=brief.get("colors") or [],
             pages=brief.get("pages") or [],
         )
-        if preview_path
-        else None
-    )
 
     return ChatOut(
         thread_id=thread_id,
@@ -390,7 +394,7 @@ def create_checkout(body: CheckoutIn):
             success_url=f"{FRONTEND_PUBLIC_URL}/chat?paid=1",
             cancel_url=f"{FRONTEND_PUBLIC_URL}/chat?paid=0",
             domain=domain,
-            domain_price_text=H.domain_annual_price_text(domain) if domain else None,
+            domain_price_cents=H.domain_annual_price_cents(domain.split(".", 1)[1]) if domain else None,
         )
     except HTTPException:
         raise
@@ -440,4 +444,18 @@ async def stripe_webhook(request: Request):
     slug = f"preview-{Path(path).stem}"
     url = wp.publish_preview_file(title, path, slug)
     graph.update_state(config, {"published_url": url})
+
+    # Domain was charged together with the site (see payments.py) — register
+    # it now that payment is confirmed. Wrapped so a Hostinger hiccup never
+    # undoes the publish the client already paid for; still DRY_RUN-gated
+    # (no sandbox there, real money) until that's deliberately switched off.
+    domain = brief.get("domain") or None
+    if domain:
+        try:
+            tld = domain.split(".", 1)[1]
+            item_id = H.domain_item_id(tld)
+            if item_id:
+                H.purchase_domain(domain, item_id)
+        except Exception:  # noqa: BLE001 — never fail the webhook over this
+            pass
     return {"ok": True}
