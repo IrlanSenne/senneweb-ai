@@ -59,6 +59,7 @@ export default function ChatPage() {
   const [publishedUrl, setPublishedUrl] = useState(null);
   const [paymentCancelled, setPaymentCancelled] = useState(false);
   const [confirmingPayment, setConfirmingPayment] = useState(false);
+  const [showCheckoutConfirm, setShowCheckoutConfirm] = useState(false);
   const [error, setError] = useState(null);
   const [field, setField] = useState(null); // which brief field this turn asks about
   const [options, setOptions] = useState([]); // this turn's clickable choices, if any
@@ -126,6 +127,10 @@ export default function ChatPage() {
         confirmingPayment: "Pagamento confirmado! Publicando seu site...",
         paymentCancelled: "Pagamento cancelado. Você pode tentar de novo quando quiser.",
         checkoutError: "Não consegui iniciar o pagamento. Tente novamente.",
+        confirmTitle: "Confirme antes de pagar",
+        confirmPriceLabel: "Valor a pagar agora:",
+        confirmButton: "Confirmar e ir para o pagamento",
+        confirmCancel: "Voltar",
         pricingEyebrow: "Preço simples e transparente",
         price: "R$149",
         priceNote: "",
@@ -191,6 +196,10 @@ export default function ChatPage() {
         confirmingPayment: "Pagamento confirmado! A publicar o teu site...",
         paymentCancelled: "Pagamento cancelado. Podes tentar outra vez quando quiseres.",
         checkoutError: "Não consegui iniciar o pagamento. Tenta novamente.",
+        confirmTitle: "Confirma antes de pagar",
+        confirmPriceLabel: "Valor a pagar agora:",
+        confirmButton: "Confirmar e ir para o pagamento",
+        confirmCancel: "Voltar",
         pricingEyebrow: "Preço simples e transparente",
         price: "59,90€",
         priceNote: "IVA incluído",
@@ -407,7 +416,8 @@ export default function ChatPage() {
     }
   }
 
-  async function handleCheckout() {
+  async function confirmCheckout() {
+    setShowCheckoutConfirm(false);
     setPublishing(true);
     setError(null);
     setPaymentCancelled(false);
@@ -641,7 +651,11 @@ export default function ChatPage() {
                     </>
                   ) : (
                     <>
-                      <button className="btn btn-primary" onClick={handleCheckout} disabled={publishing}>
+                      <button
+                        className="btn btn-primary"
+                        onClick={() => setShowCheckoutConfirm(true)}
+                        disabled={publishing}
+                      >
                         {publishing ? copy.preparingPayment : copy.publish}
                       </button>
                       {paymentCancelled && <p className="edit-note">{copy.paymentCancelled}</p>}
@@ -678,6 +692,30 @@ export default function ChatPage() {
       </section>
 
       <div className="note">{copy.bottomNote}</div>
+
+      {showCheckoutConfirm && (
+        <div className="modal-backdrop" onClick={() => setShowCheckoutConfirm(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3>{copy.confirmTitle}</h3>
+            <pre className="modal-summary">{messages[messages.length - 1]?.text}</pre>
+            <div className="modal-price-row">
+              <span>{copy.confirmPriceLabel}</span>
+              <strong>
+                {copy.price}
+                {copy.priceNote && ` (${copy.priceNote})`}
+              </strong>
+            </div>
+            <div className="modal-actions">
+              <button className="btn btn-ghost-chat" onClick={() => setShowCheckoutConfirm(false)}>
+                {copy.confirmCancel}
+              </button>
+              <button className="btn btn-primary" onClick={confirmCheckout} disabled={publishing}>
+                {publishing ? copy.preparingPayment : copy.confirmButton}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <footer>SenneWeb AI · {new Date().getFullYear()}</footer>
     </>

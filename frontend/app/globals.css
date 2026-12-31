@@ -431,6 +431,54 @@ footer {
   opacity: 0.6;
   cursor: default;
 }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 16, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 1rem;
+}
+.modal-card {
+  background: #121a2e;
+  border: 1px solid var(--border, #2a3550);
+  border-radius: 16px;
+  padding: 1.6rem;
+  max-width: 480px;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+.modal-card h3 {
+  margin: 0 0 0.9rem;
+  font-family: "Outfit", sans-serif;
+}
+.modal-summary {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--muted, #8a93a6);
+  background: #0e1526;
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin: 0 0 1rem;
+}
+.modal-price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 1.1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border, #2a3550);
+  margin-bottom: 1.1rem;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.7rem;
+}
 .chat-error {
   padding: 0.7rem 1.1rem;
   color: #ff8080;
