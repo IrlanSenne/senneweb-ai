@@ -306,21 +306,23 @@ def create_checkout(body: CheckoutIn):
     for now — see agent/payments.py). The client pays here BEFORE the real
     /publish happens; a successful payment is what actually triggers
     publishing, via the /webhooks/stripe handler below."""
-    config = {"configurable": {"thread_id": body.thread_id}}
-    snapshot = graph.get_state(config).values
-    brief = snapshot.get("brief")
-    if not snapshot.get("preview_path") or not brief:
-        raise HTTPException(400, "Esta conversa ainda não tem uma pré-visualização pronta.")
-
     try:
+        config = {"configurable": {"thread_id": body.thread_id}}
+        snapshot = graph.get_state(config).values
+        brief = snapshot.get("brief")
+        if not snapshot.get("preview_path") or not brief:
+            raise HTTPException(400, "Esta conversa ainda não tem uma pré-visualização pronta.")
+
         checkout_url = PAY.create_setup_checkout(
             thread_id=body.thread_id,
             business_name=brief["name"],
             success_url=f"{FRONTEND_PUBLIC_URL}/chat?paid=1",
             cancel_url=f"{FRONTEND_PUBLIC_URL}/chat?paid=0",
         )
-    except Exception as exc:  # noqa: BLE001 — surface as a clean 502 to the client
-        raise HTTPException(502, f"Falha ao criar o checkout: {exc}") from exc
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 — surface as a clean 502 to the client (temp: full repr while debugging the Render-only 500)
+        raise HTTPException(502, f"Falha ao criar o checkout: {exc!r}") from exc
 
     return CheckoutOut(checkout_url=checkout_url)
 

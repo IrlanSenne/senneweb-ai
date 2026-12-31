@@ -589,7 +589,9 @@ export default function ChatPage() {
                     {copy.viewPreview}
                   </a>
                 )}
-                {previewUrl && (
+                {/* WhatsApp handoff only where there's no real checkout yet (BR,
+                    pending Pagar.me/Pix) — PT has the real Stripe flow below. */}
+                {previewUrl && isBr && (
                   <a
                     className="btn btn-whatsapp"
                     href={`https://wa.me/${BUSINESS_WHATSAPP}?text=${encodeURIComponent(
@@ -601,8 +603,6 @@ export default function ChatPage() {
                     {copy.waButton}
                   </a>
                 )}
-                {/* Real checkout only for PT/EU so far (Stripe) — BR (Pagar.me/Pix)
-                    still relies on the WhatsApp handoff above. */}
                 {!isBr && (
                   confirmingPayment ? (
                     <p className="edit-note">{copy.confirmingPayment}</p>
