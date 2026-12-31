@@ -57,6 +57,8 @@ export default function ChatPage() {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState(null);
+  const [paymentCancelled, setPaymentCancelled] = useState(false);
+  const [confirmingPayment, setConfirmingPayment] = useState(false);
   const [error, setError] = useState(null);
   const [field, setField] = useState(null); // which brief field this turn asks about
   const [preparing, setPreparing] = useState(false); // answering the interview's last question (slow: builds the site)
@@ -119,6 +121,10 @@ export default function ChatPage() {
         publish: "Aprovar e publicar meu site",
         viewPublished: "Ver meu site publicado →",
         publishedNote: "O site já está no ar. Para pedir alguma alteração agora, fale com nosso suporte.",
+        preparingPayment: "Preparando o pagamento...",
+        confirmingPayment: "Pagamento confirmado! Publicando seu site...",
+        paymentCancelled: "Pagamento cancelado. Você pode tentar de novo quando quiser.",
+        checkoutError: "Não consegui iniciar o pagamento. Tente novamente.",
         pricingEyebrow: "Preço simples e transparente",
         price: "R$149",
         permoHtml: (
@@ -179,6 +185,10 @@ export default function ChatPage() {
         publish: "Aprovar e publicar o meu site",
         viewPublished: "Ver o meu site publicado →",
         publishedNote: "O site já está no ar. Para pedires alguma alteração agora, fala com o nosso suporte.",
+        preparingPayment: "A preparar o pagamento...",
+        confirmingPayment: "Pagamento confirmado! A publicar o teu site...",
+        paymentCancelled: "Pagamento cancelado. Podes tentar outra vez quando quiseres.",
+        checkoutError: "Não consegui iniciar o pagamento. Tenta novamente.",
         pricingEyebrow: "Preço simples e transparente",
         price: "59,90€",
         permoHtml: (
@@ -203,12 +213,64 @@ export default function ChatPage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+
+    // Coming back from Stripe Checkout: skip the interview entirely and
+    // resume straight into the "done" screen using what we stashed before
+    // the redirect (React state doesn't survive a full-page navigation).
+    const paid = new URLSearchParams(window.location.search).get("paid");
+    if (paid !== null) {
+      const tid = localStorage.getItem("sw_thread_id");
+      const storedPreview = localStorage.getItem("sw_preview_url");
+      const storedMarket = localStorage.getItem("sw_market") || "pt";
+      marketRef.current = storedMarket;
+      setMarket(storedMarket);
+      threadRef.current = tid;
+      setPreviewUrl(storedPreview);
+      setDone(true);
+      if (paid === "1") {
+        if (tid) {
+          setConfirmingPayment(true);
+          pollCheckoutStatus(tid);
+        } else {
+          // Paid, but this browser lost track of which conversation it was
+          // (storage cleared, different device) — never claim it was cancelled.
+          setError(
+            "O teu pagamento foi confirmado, mas perdemos a ligação a esta conversa aqui no navegador. " +
+              "Fala connosco pelo WhatsApp com o comprovativo e resolvemos já."
+          );
+        }
+      } else {
+        setPaymentCancelled(true);
+      }
+      return;
+    }
+
     resolveMarket().then((m) => {
       marketRef.current = m;
       setMarket(m);
       sendTurn("");
     });
   }, []);
+
+  // The webhook that actually publishes runs async on Stripe's side, so the
+  // redirect back (?paid=1) can land before it's done — poll briefly for it.
+  async function pollCheckoutStatus(tid, attempt = 0) {
+    try {
+      const res = await fetch(`${API}/checkout-status?thread_id=${encodeURIComponent(tid)}`);
+      const data = await res.json();
+      if (data.published_url) {
+        setPublishedUrl(data.published_url);
+        setConfirmingPayment(false);
+        return;
+      }
+    } catch {}
+    if (attempt < 15) {
+      setTimeout(() => pollCheckoutStatus(tid, attempt + 1), 2000);
+    } else {
+      setConfirmingPayment(false);
+      setError("O pagamento foi recebido, mas a publicação está a demorar. Atualiza a página daqui a pouco.");
+    }
+  }
 
   useEffect(() => {
     // Scroll only the chat's own message list, never the page — scrollIntoView
@@ -249,6 +311,13 @@ export default function ChatPage() {
       if (data.done) {
         setDone(true);
         setPreviewUrl(data.preview_url);
+        // Stripe Checkout is a full-page redirect — React state is gone when the
+        // client comes back, so stash what we need to resume right here.
+        try {
+          localStorage.setItem("sw_thread_id", threadRef.current);
+          localStorage.setItem("sw_preview_url", data.preview_url);
+          localStorage.setItem("sw_market", marketRef.current);
+        } catch {}
       }
       setLoading(false);
       setPreparing(false);
@@ -327,21 +396,21 @@ export default function ChatPage() {
     }
   }
 
-  async function handlePublish() {
+  async function handleCheckout() {
     setPublishing(true);
     setError(null);
+    setPaymentCancelled(false);
     try {
-      const res = await fetch(`${API}/publish`, {
+      const res = await fetch(`${API}/create-checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ thread_id: threadRef.current }),
       });
-      if (!res.ok) throw new Error("Não consegui publicar o site. Tenta novamente.");
+      if (!res.ok) throw new Error(copy.checkoutError);
       const data = await res.json();
-      setPublishedUrl(data.url);
+      window.location.href = data.checkout_url; // full redirect to Stripe's hosted page
     } catch (e) {
       setError(e.message);
-    } finally {
       setPublishing(false);
     }
   }
@@ -532,20 +601,27 @@ export default function ChatPage() {
                     {copy.waButton}
                   </a>
                 )}
-                {/* Publish button disabled for now — keep only WhatsApp + preview.
-                {!publishedUrl ? (
-                  <button className="btn btn-primary" onClick={handlePublish} disabled={publishing}>
-                    {publishing ? copy.publishing : copy.publish}
-                  </button>
-                ) : (
-                  <>
-                    <a className="btn btn-primary" href={publishedUrl} target="_blank" rel="noopener noreferrer">
-                      {copy.viewPublished}
-                    </a>
-                    <p className="edit-note">{copy.publishedNote}</p>
-                  </>
+                {/* Real checkout only for PT/EU so far (Stripe) — BR (Pagar.me/Pix)
+                    still relies on the WhatsApp handoff above. */}
+                {!isBr && (
+                  confirmingPayment ? (
+                    <p className="edit-note">{copy.confirmingPayment}</p>
+                  ) : publishedUrl ? (
+                    <>
+                      <a className="btn btn-primary" href={publishedUrl} target="_blank" rel="noopener noreferrer">
+                        {copy.viewPublished}
+                      </a>
+                      <p className="edit-note">{copy.publishedNote}</p>
+                    </>
+                  ) : (
+                    <>
+                      <button className="btn btn-primary" onClick={handleCheckout} disabled={publishing}>
+                        {publishing ? copy.preparingPayment : copy.publish}
+                      </button>
+                      {paymentCancelled && <p className="edit-note">{copy.paymentCancelled}</p>}
+                    </>
+                  )
                 )}
-                */}
               </div>
             )}
           </div>

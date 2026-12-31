@@ -17,6 +17,7 @@ dependencies = [
     "requests>=2.32",
     "pillow>=10.4",
     "python-multipart>=0.0.9",
+    "stripe>=11.0",
 ]
 
 [build-system]

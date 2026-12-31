@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     # calling the paid endpoint — flip to False only once this is trusted.
     hostinger_dry_run: bool = True
 
+    # Stripe (one-time site-build checkout — PT/EU market; see agent/payments.py).
+    # Has a real sandbox (test mode, keys starting "sk_test_"/"whsec_..._test"),
+    # unlike Hostinger — safe to build and exercise for real before going live.
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+
     # Conversation checkpoint storage. Empty = in-memory (lost on every restart,
     # fine for local dev); set to a Postgres URL in production so an interview
     # survives a Render free-tier idle spin-down.

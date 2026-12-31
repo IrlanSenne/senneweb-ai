@@ -25,18 +25,29 @@ Routes:
                               doubles as the post-preview "Fotos" edit: if a
                               preview already exists, it rebuilds it right
                               away instead of waiting for a /chat turn.
+  POST /create-checkout     — starts a Stripe Checkout (PT/EU only so far)
+                              for the one-time site-build fee; returns the
+                              hosted checkout_url to redirect the client to.
+  POST /webhooks/stripe     — Stripe's own callback once a Checkout Session
+                              completes; this is what actually calls /publish
+                              internally (never the frontend's redirect).
+  GET  /checkout-status     — poll target after returning from Checkout, to
+                              pick up the published_url once the webhook
+                              above has run (it's asynchronous).
 """
 import os
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel
+import stripe
 
 from app.agent import logo as L
+from app.agent import payments as PAY
 from app.agent import photos as PH
 from app.agent import preview as P
 from app.agent import wp
@@ -52,6 +63,9 @@ graph = build_graph()
 BACKEND_PUBLIC_URL = (
     os.environ.get("BACKEND_PUBLIC_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "http://localhost:8000"
 ).rstrip("/")
+
+# Where Stripe Checkout sends the client back after paying (or cancelling).
+FRONTEND_PUBLIC_URL = (os.environ.get("FRONTEND_PUBLIC_URL") or "https://app.senneweb.online").rstrip("/")
 
 app = FastAPI(title="senneweb-ai backend", version="0.1.0")
 
@@ -101,6 +115,18 @@ class PublishIn(BaseModel):
 
 class PublishOut(BaseModel):
     url: str
+
+
+class CheckoutIn(BaseModel):
+    thread_id: str
+
+
+class CheckoutOut(BaseModel):
+    checkout_url: str
+
+
+class CheckoutStatusOut(BaseModel):
+    published_url: str | None = None
 
 
 class LogoOut(BaseModel):
@@ -262,3 +288,81 @@ def publish(body: PublishIn):
         raise HTTPException(502, f"Falha ao publicar no WordPress: {exc}") from exc
 
     return PublishOut(url=url)
+
+
+@app.get("/checkout-status", response_model=CheckoutStatusOut)
+def checkout_status(thread_id: str):
+    """Poll target for the frontend after returning from Stripe Checkout:
+    the webhook publishes asynchronously, so the redirect back from Stripe
+    (?paid=1) doesn't itself carry the published URL yet."""
+    config = {"configurable": {"thread_id": thread_id}}
+    snapshot = graph.get_state(config).values
+    return CheckoutStatusOut(published_url=snapshot.get("published_url") if snapshot else None)
+
+
+@app.post("/create-checkout", response_model=CheckoutOut)
+def create_checkout(body: CheckoutIn):
+    """Start a Stripe Checkout for the one-time site-build fee (PT/EU only
+    for now — see agent/payments.py). The client pays here BEFORE the real
+    /publish happens; a successful payment is what actually triggers
+    publishing, via the /webhooks/stripe handler below."""
+    config = {"configurable": {"thread_id": body.thread_id}}
+    snapshot = graph.get_state(config).values
+    brief = snapshot.get("brief")
+    if not snapshot.get("preview_path") or not brief:
+        raise HTTPException(400, "Esta conversa ainda não tem uma pré-visualização pronta.")
+
+    try:
+        checkout_url = PAY.create_setup_checkout(
+            thread_id=body.thread_id,
+            business_name=brief["name"],
+            success_url=f"{FRONTEND_PUBLIC_URL}/chat?paid=1",
+            cancel_url=f"{FRONTEND_PUBLIC_URL}/chat?paid=0",
+        )
+    except Exception as exc:  # noqa: BLE001 — surface as a clean 502 to the client
+        raise HTTPException(502, f"Falha ao criar o checkout: {exc}") from exc
+
+    return CheckoutOut(checkout_url=checkout_url)
+
+
+@app.post("/webhooks/stripe")
+async def stripe_webhook(request: Request):
+    """Stripe calls this once a Checkout Session actually completes. This is
+    the ONLY place that should trigger a real /publish for a paid site —
+    never trust the frontend's own success_url redirect for that, since a
+    client can land on it without having actually paid (closed tab, network
+    blip) or load it more than once."""
+    payload = await request.body()
+    sig_header = request.headers.get("stripe-signature", "")
+    try:
+        event = PAY.verify_webhook(payload, sig_header)
+    except (stripe.SignatureVerificationError, ValueError) as exc:
+        raise HTTPException(400, f"Webhook inválido: {exc}") from exc
+    except RuntimeError as exc:  # STRIPE_WEBHOOK_SECRET missing — our config, not Stripe's fault
+        raise HTTPException(503, str(exc)) from exc
+
+    if event["type"] != "checkout.session.completed":
+        return {"ok": True}  # not interesting to us — ack anyway so Stripe stops retrying
+
+    session = event["data"]["object"].to_dict()  # a StripeObject, not a plain dict — .get() needs to_dict() first
+    thread_id = session.get("client_reference_id") or (session.get("metadata") or {}).get("thread_id")
+    if not thread_id:
+        return {"ok": True}
+
+    config = {"configurable": {"thread_id": thread_id}}
+    snapshot = graph.get_state(config).values
+    if not snapshot:
+        return {"ok": True}  # unknown thread — nothing to publish
+    if snapshot.get("published_url"):
+        return {"ok": True}  # already published — Stripe can deliver this event more than once
+
+    path = snapshot.get("preview_path")
+    brief = snapshot.get("brief")
+    if not path or not brief:
+        return {"ok": True}  # shouldn't happen (checkout requires a ready preview), but don't crash the webhook
+
+    title = brief["name"]
+    slug = f"preview-{Path(path).stem}"
+    url = wp.publish_preview_file(title, path, slug)
+    graph.update_state(config, {"published_url": url})
+    return {"ok": True}
