@@ -68,17 +68,24 @@ def write_page(
         "nomes de fundadores nem qualquer facto específico que não foi dado.\n"
         if _is_about(page) else ""
     )
-    prompt = (
-        f'Escreve o conteúdo da página "{page}" de um site profissional, '
-        + language_line
-        + f'Negócio: {brief["business_type"]}.\n'
+    specialty = kit.get("specialty")
+    specialty_line = (
+        f"Especialidade específica deste negócio: {specialty}. Escreve o texto já "
+        "focado nisso (não em termos genéricos do setor todo).\n"
+        if specialty else
         "O campo 'Negócio' pode ser uma categoria ampla (ex: 'Restaurante / Café' "
         "pode ser só um dos dois), pode estar com erros de escrita, ou pode ser "
         "vago. Interpreta o tipo de negócio MAIS PROVÁVEL cruzando esse campo com "
         "os serviços oferecidos (abaixo) e o nome do negócio, e escreve o texto já "
         "ajustado a essa interpretação — sem mencionar que interpretaste nada, sem "
         "pedir esclarecimentos e sem inventar factos que não foram dados.\n"
-        "REGRA ABSOLUTA sobre o nome do negócio: NUNCA escrevas o nome tu mesmo "
+    )
+    prompt = (
+        f'Escreve o conteúdo da página "{page}" de um site profissional, '
+        + language_line
+        + f'Negócio: {brief["business_type"]}.\n'
+        + specialty_line
+        + "REGRA ABSOLUTA sobre o nome do negócio: NUNCA escrevas o nome tu mesmo "
         "— nem mesmo copiando-o. Sempre que precisares de o mencionar, escreve "
         "literalmente o marcador {NOME} (com chavetas, exatamente assim, sem "
         "traduzir nem explicar o marcador). O nosso sistema substitui {NOME} "

@@ -67,6 +67,83 @@ NICHE_KEYWORDS = {
 }
 
 
+# Specialty inside each niche: doesn't change the template/theme (that stays
+# at the niche level — too many combinations to give each its own canned
+# hero/FAQ/steps), but tells the LLM exactly what the client does, so the
+# free-written pages (Serviços/Sobre) stop being generic "sports place" or
+# "health clinic" copy and actually read like they were written for a
+# personal trainer, or a dentist, specifically. Matched the same way as
+# NICHE_KEYWORDS (substring, business_type checked first, then services) but
+# scoped to the chosen niche's own list, so it can't collide with another
+# niche's words. First match wins; label is what goes in the LLM prompt.
+SPECIALTIES: dict[str, list[tuple[list[str], str]]] = {
+    "health": [
+        (["dentist", "odont"], "Dentista / Clínica Dentária"),
+        (["fisioterap", "fisio"], "Fisioterapia"),
+        (["psiquiatr"], "Psiquiatria"),
+        (["psico"], "Psicologia"),
+        (["nutricion"], "Nutrição"),
+        (["massoterap", "massag"], "Massoterapia / Massagem Terapêutica"),
+        (["esteticista", "estetic"], "Clínica de Estética"),
+        (["dermatolog"], "Dermatologia"),
+        (["pediatr"], "Pediatria"),
+        (["veterinari"], "Clínica Veterinária"),
+    ],
+    "sports": [
+        (["personal trainer", "treinador pessoal"], "Personal Trainer"),
+        (["crossfit"], "Box de CrossFit"),
+        (["pilates"], "Estúdio de Pilates"),
+        (["yoga"], "Estúdio de Yoga"),
+        (["educacao fisica", "professor de educacao"], "Educação Física"),
+        (["ginasio", "academia", "gym", "musculacao", "aparelhos", "aulas em grupo"], "Ginásio / Academia"),
+    ],
+    "food": [
+        (["pizza", "pizzaria"], "Pizzaria"),
+        (["padaria", "pastelar"], "Padaria / Pastelaria"),
+        (["gelat"], "Gelataria"),
+        (["lanchonete", "fast food", "hamburg"], "Lanchonete / Fast-food"),
+        (["cafe", "cafeteria", "coffee"], "Café"),
+        (["catering", "buffet", "marmita", "marmitex"], "Catering / Marmitas"),
+        (["restaurante", "cozinha"], "Restaurante"),
+    ],
+    "legal": [
+        (["solicitador"], "Solicitadoria"),
+        (["notari"], "Cartório / Notariado"),
+        (["tributari", "fiscal"], "Advocacia Tributária"),
+        (["trabalhista", "laboral"], "Advocacia Trabalhista"),
+        (["familia", "divorcio"], "Advocacia de Família"),
+        (["advo", "jurid", "jurista", "direito"], "Advocacia"),
+    ],
+    "barber": [
+        (["salao de beleza", "cabeleireir", "salao"], "Salão de Beleza / Cabeleireiro"),
+        (["barbear", "barbeiro", "barber", "barbershop", "barba"], "Barbearia"),
+    ],
+    "ecommerce": [
+        (["roupa", "vestuari", "boutique"], "Loja de Moda"),
+        (["eletronic", "tecnologi", "gadget"], "Loja de Eletrónicos"),
+        (["artesanat", "handmade"], "Artesanato"),
+        (["cosmetic", "beleza"], "Loja de Cosméticos"),
+        (["suplement"], "Loja de Suplementos"),
+    ],
+    "services": [
+        (["arquitet"], "Arquitetura"),
+        (["design grafic", "designer grafic"], "Design Gráfico"),
+        (["design"], "Design"),
+        (["consultori", "consultor"], "Consultoria"),
+        (["contabil", "contador", "contabilidade"], "Contabilidade"),
+        (["fotograf"], "Fotografia"),
+        (["freelance"], "Freelancer"),
+    ],
+}
+
+
+def _match_specialty(niche: str, text: str) -> str | None:
+    for words, label in SPECIALTIES.get(niche, []):
+        if any(word in text for word in words):
+            return label
+    return None
+
+
 def choose_kit(business_type: str, market: str = "pt", services: list[str] | None = None) -> dict:
     """Pick the best kit for a business type. Falls back to 'generic'.
 
@@ -74,16 +151,30 @@ def choose_kit(business_type: str, market: str = "pt", services: list[str] | Non
     bundled option ("Restaurante / Café") or something typo'd/vague that
     matches no niche keyword, the client's own services text is usually more
     concrete ("corte, barba" -> barber) and worth a second look before
-    giving up to 'generic'.
+    giving up to 'generic'. It's also checked (together with business_type)
+    for a specialty inside whichever niche gets picked — see SPECIALTIES.
     """
     kits = KITS_BR if market == "br" else KITS
     text = _norm(business_type or "")
-    for niche, words in NICHE_KEYWORDS.items():
+    services_text = _norm(" ".join(services)) if services else ""
+
+    niche = None
+    for n, words in NICHE_KEYWORDS.items():
         if any(word in text for word in words):
-            return {"niche": niche, **kits[niche]}
-    if services:
-        services_text = _norm(" ".join(services))
-        for niche, words in NICHE_KEYWORDS.items():
+            niche = n
+            break
+    if niche is None and services_text:
+        for n, words in NICHE_KEYWORDS.items():
             if any(word in services_text for word in words):
-                return {"niche": niche, **kits[niche]}
-    return {"niche": "generic", **kits["generic"]}
+                niche = n
+                break
+    if niche is None:
+        return {"niche": "generic", "specialty": None, **kits["generic"]}
+
+    # Services checked first here (opposite order from the niche pick above):
+    # business_type is often one of OUR OWN bundled menu options (e.g. "Desporto
+    # / Ginásio / Personal Trainer"), which by construction contains more than
+    # one specialty's keyword at once — the client's own services text is the
+    # one place that actually disambiguates which of those it is.
+    specialty = _match_specialty(niche, services_text) or _match_specialty(niche, text)
+    return {"niche": niche, "specialty": specialty, **kits[niche]}

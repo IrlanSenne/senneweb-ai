@@ -33,11 +33,15 @@ from langgraph.graph import START, END, StateGraph
 from langgraph.graph.message import add_messages
 
 from app.agent import content as C
+from app.agent import hostinger as H
 from app.agent import preview as P
 from app.agent import questions as Q
 from app.agent import templates as T
 from app.agent.brief import empty_brief, first_missing, is_complete
 from app.config import settings
+
+# TLDs tried when the client doesn't type one themselves, per market.
+DOMAIN_DEFAULT_TLDS = {"pt": ["pt", "com", "online"], "br": ["com.br", "com", "online"]}
 
 
 class InterviewState(TypedDict):
@@ -55,6 +59,8 @@ class InterviewState(TypedDict):
     edit_target: str | None           # brief field, or "page:<Name>" for free-text feedback
     edit_feedback: str | None         # raw text for a "page:<Name>" target
     edit_next: str | None             # routing hint capture() leaves for route()
+
+    domain_note: str | None           # ask()'s message when a tried domain wasn't available
 
 
 def _last_human(messages: list[AnyMessage]) -> str:
@@ -143,28 +149,78 @@ def capture(state: InterviewState) -> dict:
             # re-asks, same spirit as the logo fallback above.
             if Q.looks_like_skip(last):
                 brief["has_photos"] = False
+        elif field == "domain":
+            note = _check_domain(brief, last, market)
+            if note:  # not available (or the API failed) — re-ask, keep the field open
+                return {
+                    "brief": brief, "pending_field": field, "pending_options": [],
+                    "domain_note": note, "edit_next": None,
+                }
         else:
             brief[field] = Q.capture_answer(field, last, state.get("pending_options") or [], market)
     return {"brief": brief, "pending_field": None, "pending_options": [], "edit_next": None}
+
+
+def _check_domain(brief: dict, last: str, market: str) -> str | None:
+    """Live Hostinger availability check for the "domain" field.
+
+    Sets brief["domain"] and returns None on success (available, or the
+    client explicitly skipped); returns a message to re-ask with otherwise.
+    """
+    if Q.looks_like_skip(last):
+        brief["domain"] = ""
+        return None
+
+    name, explicit_tld = Q.parse_domain(last)
+    if not name:
+        return (
+            "Não percebi esse domínio — escreve só o nome (ex: nomedosite.pt)."
+            if market != "br"
+            else "Não entendi esse domínio — escreve só o nome (ex: nomedosite.com.br)."
+        )
+    tlds = [explicit_tld] if explicit_tld else DOMAIN_DEFAULT_TLDS.get(market, DOMAIN_DEFAULT_TLDS["pt"])
+
+    try:
+        results = H.check_availability(name, tlds)
+    except Exception:  # noqa: BLE001 — Hostinger down/misconfigured: don't block the interview
+        brief["domain"] = ""
+        return None
+
+    available = [r["domain"] for r in results if r.get("is_available") and not r.get("is_premium")]
+    if available:
+        brief["domain"] = available[0]
+        return None
+
+    return (
+        f"O domínio '{name}' já está ocupado nas extensões que testei. "
+        "Tenta outro nome, ou escreve 'ainda não sei' para decidirmos mais tarde."
+        if market != "br"
+        else f"O domínio '{name}' já está ocupado nas extensões que testei. "
+        "Tenta outro nome, ou escreve 'ainda não sei' pra decidir depois."
+    )
 
 
 def ask(state: InterviewState) -> dict:
     market = state.get("market", "pt")
     field = first_missing(state["brief"])
     spec = Q.questions_for(market)[field]
-    lines = [spec["intro"]]
-    for i, option in enumerate(spec["options"], 1):
-        lines.append(f"{i}) {option}")
-    hint = spec["free_hint"]
-    if field == "services":  # tailor the examples to the business niche
-        niche = T.choose_kit(state["brief"].get("business_type") or "", market)["niche"]
-        hint = Q.service_examples_for(market).get(niche, hint)
-    if hint:
-        lines.append(f"({hint})")
+    if field == "domain" and state.get("domain_note"):
+        lines = [state["domain_note"]]
+    else:
+        lines = [spec["intro"]]
+        for i, option in enumerate(spec["options"], 1):
+            lines.append(f"{i}) {option}")
+        hint = spec["free_hint"]
+        if field == "services":  # tailor the examples to the business niche
+            niche = T.choose_kit(state["brief"].get("business_type") or "", market)["niche"]
+            hint = Q.service_examples_for(market).get(niche, hint)
+        if hint:
+            lines.append(f"({hint})")
     return {
         "messages": [AIMessage(content="\n".join(lines))],
         "pending_field": field,
         "pending_options": spec["options"],
+        "domain_note": None,
     }
 
 
@@ -194,6 +250,11 @@ def build_preview(state: InterviewState) -> dict:
     market = state.get("market", "pt")
     path = P.build(b, kit, content, market)
 
+    domain_line = (
+        f"• Domínio: {b['domain']} (disponível ✅)\n"
+        if b.get("domain")
+        else ""
+    )
     summary = (
         (
             "Perfeito, tenho tudo o que eu precisava! ✅\n"
@@ -202,7 +263,8 @@ def build_preview(state: InterviewState) -> dict:
             f"• Serviços: {', '.join(b['services'])}\n"
             f"• Cores: {', '.join(b['colors'])}\n"
             f"• Páginas: {', '.join(b['pages'])}\n"
-            f"🎨 Modelo: *{kit['name']}*\n"
+            + domain_line
+            + f"🎨 Modelo: *{kit['name']}*\n"
             f"✍️ Conteúdo criado para {len(content)} páginas.\n"
             f"🔗 Sua pré-visualização está pronta aqui embaixo 👇"
         )
@@ -214,7 +276,8 @@ def build_preview(state: InterviewState) -> dict:
             f"• Serviços: {', '.join(b['services'])}\n"
             f"• Cores: {', '.join(b['colors'])}\n"
             f"• Páginas: {', '.join(b['pages'])}\n"
-            f"🎨 Modelo: *{kit['name']}*\n"
+            + domain_line
+            + f"🎨 Modelo: *{kit['name']}*\n"
             f"✍️ Conteúdo criado para {len(content)} páginas.\n"
             f"🔗 A tua pré-visualização está pronta aqui em baixo 👇"
         )

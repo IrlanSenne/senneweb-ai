@@ -40,11 +40,10 @@ in-preview editor open (see [Reviewing & editing a preview](#reviewing--editing-
   LangGraph checkpoints in Postgres so a conversation survives a backend
   restart mid-interview, and every LLM call is traced in LangSmith.
 - **Next AI-engineering step (planned):** real LLM **tool calling** — a
-  LangChain `Tool` wired in through LangGraph's `ToolNode` — for the payments
-  and domain-availability step (e.g. checking if a domain is free via the
-  hosting provider's API). Everything up to here is a deterministic graph
-  plus LLM-for-content; this will be the first place the agent itself decides
-  to call an external action.
+  LangChain `Tool` wired in through LangGraph's `ToolNode` — for payments.
+  Domain availability (Hostinger API) is already live, but still called
+  deterministically from the graph, same as everything else; this next step
+  is the first place the agent itself decides to call an external action.
 
 ## Architecture
 
@@ -138,8 +137,9 @@ npm run dev   # chat UI on :3000/chat, talking to the local backend on :8000
   root); it builds `backend/` as a Python web service. Set
   `LLM_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`,
   `WP_BASE_URL`, `WP_USER`, `WP_APP_PASSWORD`, `DATABASE_URL` (Postgres,
-  e.g. from [Neon](https://neon.tech)), `LANGSMITH_API_KEY` and
-  `LANGSMITH_ENDPOINT` in the Render dashboard (never committed). Live at
+  e.g. from [Neon](https://neon.tech)), `LANGSMITH_API_KEY`,
+  `LANGSMITH_ENDPOINT` and `HOSTINGER_TOKEN_API` in the Render dashboard
+  (never committed). Live at
   `senneweb-ai-backend.onrender.com`.
 - **Frontend → Vercel.** Import this repo with `frontend/` as the project
   root. Set `NEXT_PUBLIC_API_URL` to the Render service's URL. Live at
@@ -186,9 +186,15 @@ docs/        notes and decisions
 - [x] Photo upload (up to 3; any slot left empty falls back to a stock photo
       from the niche), replacing the separate gallery section — the template
       now has exactly 3 photos (hero / "why us" / CTA band), never repeated
+- [x] Domain field + live availability check in the interview (last question,
+      via the Hostinger API — see `agent/hostinger.py`): the client types a
+      domain, we check it for real across a few TLDs and re-ask if it's
+      taken; "ainda não sei" skips it. Purchase itself (`purchase_domain`)
+      stays behind `HOSTINGER_DRY_RUN=true` until payments exist — Hostinger
+      has no sandbox, so every real call there costs money
 - [ ] Optional Instagram/Facebook fields in the client's own contact info
 - [ ] **A real LangChain `Tool` via LangGraph's `ToolNode`** for the next
-      step: payments + domain availability. First place the LLM itself picks
-      an action instead of the graph deciding deterministically.
-- [ ] Domain field + availability check in the interview (planned alongside payments)
-- [ ] Payment + automated publishing
+      step: payments. First place the LLM itself picks an action instead of
+      the graph deciding deterministically.
+- [ ] Payment + domain purchase (flip `HOSTINGER_DRY_RUN` off) + automated
+      hosting/site provisioning + publishing to the client's own domain

@@ -10,6 +10,7 @@ PT-BR variant (QUESTIONS_BR) exists for market="br" and is picked up by
 questions_for(market) below — see DEFAULT_PAGES_BR / EDIT_MENU_EXTRAS_BR too.
 """
 import re
+import unicodedata
 
 # One entry per brief field. `options` are numbered multiple-choice; an empty
 # list means free text. `free_hint` is the "or type your own" line.
@@ -86,6 +87,11 @@ QUESTIONS: dict[str, dict] = {
         "options": ["Sim", "Não"],
         "free_hint": "",
     },
+    "domain": {
+        "intro": "Por último: que domínio gostaria para o site? Vamos já verificar se está livre. 🌐",
+        "options": [],
+        "free_hint": "ex: nomedosite.pt — ou escreva 'ainda não sei' para decidirmos mais tarde",
+    },
 }
 
 QUESTIONS_BR: dict[str, dict] = {
@@ -160,6 +166,11 @@ QUESTIONS_BR: dict[str, dict] = {
         "intro": "Quer um botão de WhatsApp no site?",
         "options": ["Sim", "Não"],
         "free_hint": "",
+    },
+    "domain": {
+        "intro": "Por último: qual domínio você gostaria pro site? Já vamos verificar se está disponível. 🌐",
+        "options": [],
+        "free_hint": "ex: nomedosite.com.br — ou escreva 'ainda não sei' pra decidir depois",
     },
 }
 
@@ -263,6 +274,29 @@ def looks_like_skip(answer: str) -> bool:
     than just chatting ("vou enviar") — see graph.py's "photos" fallback."""
     low = answer.strip().lower()
     return any(w in low for w in ["não", "nao", "sem foto", "pular", "skip", "agora não", "depois"])
+
+
+def parse_domain(answer: str) -> tuple[str, str | None]:
+    """Normalize a free-text domain answer into (name, explicit_tld).
+
+    "MeuSite.pt" -> ("meusite", "pt"); "meu site" -> ("meu-site", None);
+    "www.meusite.com.br" -> ("meusite", "com.br") — compound ccTLDs are
+    checked before the generic single-dot split, so they aren't cut wrong.
+    """
+    text = answer.strip().lower()
+    text = re.sub(r"^https?://", "", text)
+    text = re.sub(r"^www\.", "", text)
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    explicit_tld = None
+    for compound in ("com.br", "com.pt"):
+        if text.endswith("." + compound):
+            explicit_tld = compound
+            text = text[: -(len(compound) + 1)]
+            break
+    if explicit_tld is None and "." in text:
+        text, explicit_tld = text.rsplit(".", 1)
+    name = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+    return name, explicit_tld
 
 
 def parse_list(answer: str) -> list[str]:

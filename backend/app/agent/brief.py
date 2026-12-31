@@ -15,7 +15,7 @@ be in Portuguese because they hold client content.
 FIELD_ORDER = [
     "business_type", "name", "services", "pages",
     "has_content", "colors", "has_photos", "photo_urls",
-    "phone", "email", "wants_whatsapp",
+    "phone", "email", "wants_whatsapp", "domain",
 ]
 
 
@@ -35,6 +35,7 @@ def empty_brief() -> dict:
         "phone": None,          # str — contact phone (required)
         "email": None,          # str — contact email ("" = client has none)
         "wants_whatsapp": None, # bool — show a WhatsApp button?
+        "domain": None,         # str — chosen + availability-checked domain; "" = skipped for now
     }
 
 
@@ -62,7 +63,7 @@ def first_missing(brief: dict) -> str | None:
             continue
         value = brief.get(field)
         # None = not answered yet. For these, "" / False are valid answers.
-        if field in ("has_content", "has_photos", "wants_whatsapp", "email"):
+        if field in ("has_content", "has_photos", "wants_whatsapp", "email", "domain"):
             if value is None:
                 return field
         elif field in ("services", "colors", "pages"):

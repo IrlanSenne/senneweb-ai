@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     wp_user: str = ""           # WP username
     wp_app_password: str = ""   # WP application password (regenerate; keep in .env)
 
+    # Hostinger (domain search/purchase + hosting provisioning — see agent/hostinger.py)
+    hostinger_token_api: str = ""
+    # Hostinger has no sandbox: every API call, including a purchase, hits the
+    # real account. True (default) logs what a purchase WOULD do instead of
+    # calling the paid endpoint — flip to False only once this is trusted.
+    hostinger_dry_run: bool = True
+
     # Conversation checkpoint storage. Empty = in-memory (lost on every restart,
     # fine for local dev); set to a Postgres URL in production so an interview
     # survives a Render free-tier idle spin-down.
