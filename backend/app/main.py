@@ -321,8 +321,8 @@ def create_checkout(body: CheckoutIn):
         )
     except HTTPException:
         raise
-    except Exception as exc:  # noqa: BLE001 — surface as a clean 502 to the client (temp: full repr while debugging the Render-only 500)
-        raise HTTPException(502, f"Falha ao criar o checkout: {exc!r}") from exc
+    except Exception as exc:  # noqa: BLE001 — surface as a clean 502 to the client, never a bare 500
+        raise HTTPException(502, f"Falha ao criar o checkout: {exc}") from exc
 
     return CheckoutOut(checkout_url=checkout_url)
 
