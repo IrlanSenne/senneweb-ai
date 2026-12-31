@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { track } from "@vercel/analytics";
 
 // Set in Vercel's project env vars for production (points at the Render
 // backend). Falls back to the local FastAPI dev server.
@@ -251,6 +252,7 @@ export default function ChatPage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    track("chat_started");
 
     // Coming back from Stripe Checkout: skip the interview entirely and
     // resume straight into the "done" screen using what we stashed before
@@ -266,6 +268,7 @@ export default function ChatPage() {
       setPreviewUrl(storedPreview);
       setDone(true);
       if (paid === "1") {
+        track("payment_success", { market: storedMarket });
         if (tid) {
           setConfirmingPayment(true);
           pollCheckoutStatus(tid);
@@ -278,6 +281,7 @@ export default function ChatPage() {
           );
         }
       } else {
+        track("payment_cancelled", { market: storedMarket });
         setPaymentCancelled(true);
       }
       return;
@@ -391,7 +395,12 @@ export default function ChatPage() {
   function handleOptionClick(index) {
     if (loading || done) return;
     const label = options[index];
+    track("chat_option_click", { field, market });
     setOptions([]);
+    // Picking an offered domain (available, or an alternative) re-verifies
+    // fast then usually goes straight into writing the site — "a escrever"
+    // is the wrong label for that long tail, so show the site-prep one.
+    if (field === "domain") setPreparing(true);
     sendTurn(String(index + 1), 0, label);
   }
 
@@ -457,6 +466,7 @@ export default function ChatPage() {
   }
 
   async function confirmCheckout() {
+    track("checkout_confirmed", { market });
     setShowCheckoutConfirm(false);
     setPublishing(true);
     setError(null);
@@ -744,42 +754,32 @@ export default function ChatPage() {
                     {copy.viewPreview}
                   </a>
                 )}
-                {/* WhatsApp handoff only where there's no real checkout yet (BR,
-                    pending Pagar.me/Pix) — PT has the real Stripe flow below. */}
-                {previewUrl && isBr && (
-                  <a
-                    className="btn btn-whatsapp"
-                    href={`https://wa.me/${BUSINESS_WHATSAPP}?text=${encodeURIComponent(
-                      copy.waMessage(previewUrl)
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {copy.waButton}
-                  </a>
-                )}
-                {!isBr && (
-                  confirmingPayment ? (
-                    <p className="edit-note">{copy.confirmingPayment}</p>
-                  ) : publishedUrl ? (
-                    <>
-                      <a className="btn btn-primary" href={publishedUrl} target="_blank" rel="noopener noreferrer">
-                        {copy.viewPublished}
-                      </a>
-                      <p className="edit-note">{copy.publishedNote}</p>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => setShowCheckoutConfirm(true)}
-                        disabled={publishing}
-                      >
-                        {publishing ? copy.preparingPayment : copy.publish}
-                      </button>
-                      {paymentCancelled && <p className="edit-note">{copy.paymentCancelled}</p>}
-                    </>
-                  )
+                {/* Both markets now have a real checkout (Stripe handles BRL
+                    directly for BR, no Pagar.me needed) — the WhatsApp
+                    handoff button stays retired once end-to-end works. */}
+                {confirmingPayment ? (
+                  <p className="edit-note">{copy.confirmingPayment}</p>
+                ) : publishedUrl ? (
+                  <>
+                    <a className="btn btn-primary" href={publishedUrl} target="_blank" rel="noopener noreferrer">
+                      {copy.viewPublished}
+                    </a>
+                    <p className="edit-note">{copy.publishedNote}</p>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => {
+                        track("checkout_opened", { market });
+                        setShowCheckoutConfirm(true);
+                      }}
+                      disabled={publishing}
+                    >
+                      {publishing ? copy.preparingPayment : copy.publish}
+                    </button>
+                    {paymentCancelled && <p className="edit-note">{copy.paymentCancelled}</p>}
+                  </>
                 )}
               </div>
             )}

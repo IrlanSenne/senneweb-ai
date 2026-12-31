@@ -28,7 +28,9 @@ from app.config import settings
 
 stripe.api_key = settings.stripe_secret_key
 
-PT_SETUP_FEE_CENTS = 5990   # 59,90€, IVA included — the site's listed PT price, charged as-is
+PT_SETUP_FEE_CENTS = 5990    # 59,90€, IVA included — the site's listed PT price, charged as-is
+BR_SETUP_FEE_CENTS = 14900   # R$149,00 — the site's listed BR price. Brazil has no IVA-style
+                              # inclusive-tax display requirement, so this is just the flat price.
 
 
 def pt_setup_total_cents() -> int:
@@ -36,8 +38,17 @@ def pt_setup_total_cents() -> int:
     return PT_SETUP_FEE_CENTS
 
 
+def br_setup_total_cents() -> int:
+    """The site's listed BR price, R$149,00 — flat, no tax breakdown shown."""
+    return BR_SETUP_FEE_CENTS
+
+
 def format_eur_cents(cents: int) -> str:
     return f"{cents / 100:.2f}".replace(".", ",") + "€"
+
+
+def format_brl_cents(cents: int) -> str:
+    return "R$" + f"{cents / 100:.2f}".replace(".", ",")
 
 
 def create_setup_checkout(
@@ -85,6 +96,48 @@ def create_setup_checkout(
         cancel_url=cancel_url,
         client_reference_id=thread_id,
         metadata={"thread_id": thread_id, "domain": domain or ""},
+        # Native Stripe field for a NIF/VAT number — optional, validated by
+        # Stripe, and attached to the invoice below (no custom field needed).
+        tax_id_collection={"enabled": True, "required": "if_supported"},
+        # Generates a real PDF invoice (with the NIF, if given) for this
+        # payment — Stripe emails it automatically if "Email invoices to
+        # customers" is on in Dashboard > Settings > Invoicing (not
+        # something this code can turn on; it's a Stripe account setting).
+        invoice_creation={"enabled": True},
+    )
+    return session.url
+
+
+def create_setup_checkout_br(
+    thread_id: str, business_name: str, success_url: str, cancel_url: str,
+) -> str:
+    """Create a one-time Checkout Session for the BR market's site-build fee,
+    R$149,00 — Stripe processes BRL directly, no Pagar.me needed. The domain
+    is NOT bundled here yet: Hostinger's catalog only returns EUR prices, and
+    converting to BRL without a reliable live rate would risk over/under-
+    charging, so BR stays site-only until that's solved properly."""
+    if not settings.stripe_secret_key:
+        raise RuntimeError("Stripe não configurado: falta STRIPE_SECRET_KEY no .env.")
+
+    session = stripe.checkout.Session.create(
+        mode="payment",
+        line_items=[{
+            "price_data": {
+                "currency": "brl",
+                "unit_amount": br_setup_total_cents(),
+                "product_data": {
+                    "name": f"Criação do site — {business_name}",
+                    "description": "Taxa única de criação do site.",
+                },
+            },
+            "quantity": 1,
+        }],
+        success_url=success_url,
+        cancel_url=cancel_url,
+        client_reference_id=thread_id,
+        metadata={"thread_id": thread_id},
+        tax_id_collection={"enabled": True, "required": "if_supported"},
+        invoice_creation={"enabled": True},
     )
     return session.url
 

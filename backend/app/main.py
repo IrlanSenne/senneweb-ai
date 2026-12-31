@@ -219,18 +219,33 @@ def chat(body: ChatIn):
     domain = brief.get("domain") or None
     summary = None
     if preview_path:
-        site_cents = PAY.pt_setup_total_cents()
-        domain_cents = H.domain_annual_price_cents(domain.split(".", 1)[1]) if domain else None
-        summary = BriefSummary(
-            name=brief.get("name") or "",
-            business_type=brief.get("business_type") or "",
-            domain=domain,
-            domain_price=H.domain_annual_price_text(domain) if domain else None,
-            site_price=PAY.format_eur_cents(site_cents),
-            total_price=PAY.format_eur_cents(site_cents + (domain_cents or 0)),
-            colors=brief.get("colors") or [],
-            pages=brief.get("pages") or [],
-        )
+        is_br = state.get("market") == "br"
+        if is_br:
+            # BR is site-only for now — no reliable BRL domain price yet (see payments.py).
+            site_cents = PAY.br_setup_total_cents()
+            summary = BriefSummary(
+                name=brief.get("name") or "",
+                business_type=brief.get("business_type") or "",
+                domain=domain,
+                domain_price=None,
+                site_price=PAY.format_brl_cents(site_cents),
+                total_price=PAY.format_brl_cents(site_cents),
+                colors=brief.get("colors") or [],
+                pages=brief.get("pages") or [],
+            )
+        else:
+            site_cents = PAY.pt_setup_total_cents()
+            domain_cents = H.domain_annual_price_cents(domain.split(".", 1)[1]) if domain else None
+            summary = BriefSummary(
+                name=brief.get("name") or "",
+                business_type=brief.get("business_type") or "",
+                domain=domain,
+                domain_price=H.domain_annual_price_text(domain) if domain else None,
+                site_price=PAY.format_eur_cents(site_cents),
+                total_price=PAY.format_eur_cents(site_cents + (domain_cents or 0)),
+                colors=brief.get("colors") or [],
+                pages=brief.get("pages") or [],
+            )
 
     return ChatOut(
         thread_id=thread_id,
@@ -376,10 +391,11 @@ def checkout_status(thread_id: str):
 
 @app.post("/create-checkout", response_model=CheckoutOut)
 def create_checkout(body: CheckoutIn):
-    """Start a Stripe Checkout for the one-time site-build fee (PT/EU only
-    for now — see agent/payments.py). The client pays here BEFORE the real
-    /publish happens; a successful payment is what actually triggers
-    publishing, via the /webhooks/stripe handler below."""
+    """Start a Stripe Checkout for the one-time site-build fee — PT bundles
+    the chosen domain's 1st-year registration in (see payments.py); BR is
+    site-only for now (no reliable BRL domain price yet). The client pays
+    here BEFORE the real /publish happens; a successful payment is what
+    actually triggers publishing, via the /webhooks/stripe handler below."""
     try:
         config = {"configurable": {"thread_id": body.thread_id}}
         snapshot = graph.get_state(config).values
@@ -387,15 +403,23 @@ def create_checkout(body: CheckoutIn):
         if not snapshot.get("preview_path") or not brief:
             raise HTTPException(400, "Esta conversa ainda não tem uma pré-visualização pronta.")
 
-        domain = brief.get("domain") or None
-        checkout_url = PAY.create_setup_checkout(
-            thread_id=body.thread_id,
-            business_name=brief["name"],
-            success_url=f"{FRONTEND_PUBLIC_URL}/chat?paid=1",
-            cancel_url=f"{FRONTEND_PUBLIC_URL}/chat?paid=0",
-            domain=domain,
-            domain_price_cents=H.domain_annual_price_cents(domain.split(".", 1)[1]) if domain else None,
-        )
+        success_url = f"{FRONTEND_PUBLIC_URL}/chat?paid=1"
+        cancel_url = f"{FRONTEND_PUBLIC_URL}/chat?paid=0"
+        if snapshot.get("market") == "br":
+            checkout_url = PAY.create_setup_checkout_br(
+                thread_id=body.thread_id, business_name=brief["name"],
+                success_url=success_url, cancel_url=cancel_url,
+            )
+        else:
+            domain = brief.get("domain") or None
+            checkout_url = PAY.create_setup_checkout(
+                thread_id=body.thread_id,
+                business_name=brief["name"],
+                success_url=success_url,
+                cancel_url=cancel_url,
+                domain=domain,
+                domain_price_cents=H.domain_annual_price_cents(domain.split(".", 1)[1]) if domain else None,
+            )
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001 — surface as a clean 502 to the client, never a bare 500
@@ -445,12 +469,13 @@ async def stripe_webhook(request: Request):
     url = wp.publish_preview_file(title, path, slug)
     graph.update_state(config, {"published_url": url})
 
-    # Domain was charged together with the site (see payments.py) — register
-    # it now that payment is confirmed. Wrapped so a Hostinger hiccup never
-    # undoes the publish the client already paid for; still DRY_RUN-gated
-    # (no sandbox there, real money) until that's deliberately switched off.
+    # Domain was charged together with the site (PT only, see payments.py —
+    # BR's checkout doesn't bill for it yet) — register it now that payment
+    # is confirmed. Wrapped so a Hostinger hiccup never undoes the publish
+    # the client already paid for; still DRY_RUN-gated (no sandbox there,
+    # real money) until that's deliberately switched off.
     domain = brief.get("domain") or None
-    if domain:
+    if domain and snapshot.get("market") != "br":
         try:
             tld = domain.split(".", 1)[1]
             item_id = H.domain_item_id(tld)

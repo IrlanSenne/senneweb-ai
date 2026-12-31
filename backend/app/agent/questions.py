@@ -63,12 +63,12 @@ QUESTIONS: dict[str, dict] = {
         "free_hint": "ou, se preferir não enviar agora, escreva as cores que quer",
     },
     "has_photos": {
-        "intro": "Já tem fotos do seu negócio, ou usamos fotos de exemplo da sua área?",
-        "options": ["Já tenho fotos", "Usem fotos de exemplo"],
+        "intro": "Já tem fotos do seu negócio, ou geramos fotos para si?",
+        "options": ["Já tenho fotos", "Gerem as fotos para mim"],
         "free_hint": "",
     },
     "photos": {
-        "intro": "Pode enviar até 3 fotos do seu negócio? 📸 As que enviar entram no site; o resto fica com fotos de exemplo.",
+        "intro": "Pode enviar até 3 fotos do seu negócio? 📸 As que enviar entram no site; o resto fica com fotos geradas para si.",
         "options": [],
         "free_hint": "ou escreva 'sem fotos' para usar só as nossas",
     },
@@ -143,12 +143,12 @@ QUESTIONS_BR: dict[str, dict] = {
         "free_hint": "ou, se preferir não enviar agora, escreva as cores que você quer",
     },
     "has_photos": {
-        "intro": "Você já tem fotos do seu negócio, ou a gente usa fotos de exemplo da sua área?",
-        "options": ["Já tenho fotos", "Usem fotos de exemplo"],
+        "intro": "Você já tem fotos do seu negócio, ou a gente gera fotos pra você?",
+        "options": ["Já tenho fotos", "Gerem as fotos pra mim"],
         "free_hint": "",
     },
     "photos": {
-        "intro": "Pode enviar até 3 fotos do seu negócio? 📸 As que você enviar entram no site; o resto fica com fotos de exemplo.",
+        "intro": "Pode enviar até 3 fotos do seu negócio? 📸 As que você enviar entram no site; o resto fica com fotos geradas pra você.",
         "options": [],
         "free_hint": "ou escreva 'sem fotos' pra usar só as nossas",
     },
@@ -346,7 +346,7 @@ def capture_answer(field: str, answer: str, options: list[str], market: str = "p
         if choice == 2:
             return False
         low = answer.lower()
-        return not any(w in low for w in ["não", "nao", "usem", "exemplo"])
+        return not any(w in low for w in ["não", "nao", "usem", "exemplo", "gerem", "gerar", "gera"])
     if field == "phone":
         return answer
     if field == "email":
