@@ -90,10 +90,14 @@ The preview `build_preview` renders is a real static HTML page, served at
 `/previews/{slug}.html` — not an iframe or a mockup. It ships with a small,
 self-contained inline editor (vanilla JS, no framework): a floating "Editar"
 button reveals a pencil next to every visible text block; clicking a pencil
-makes just that block editable in place. It's visual-only today (nothing is
-saved back to the backend yet), and it's stripped out automatically before a
-page is published to WordPress — once a site is live, edits go through
-support rather than self-service, by design.
+makes just that block editable in place — but only for blocks actually backed
+by a `content` field (services/about sections, the shared CTA button; static
+template copy like the FAQ has no backing field, so it's left out of the
+editable set). "Salvar" POSTs the edited text to `/save-edits`, which merges
+it into the thread's `content` and rebuilds the preview, so the next
+`/publish` or Stripe webhook already carries the edit. It's stripped out
+automatically before a page is published to WordPress — once a site is live,
+edits go through support rather than self-service, by design.
 
 Until publishing + payment are fully automated, the chat also surfaces a
 "Falar no WhatsApp" button once the preview is ready, pre-filled with the
@@ -107,8 +111,11 @@ preview's link, so a lead isn't lost to an unfinished last step.
   falls back to in-memory when there's no `DATABASE_URL` (local dev)
 - **Observability:** LangSmith tracing (optional, enabled when `LANGSMITH_API_KEY` is set)
 - **Frontend:** Next.js, deployed on Vercel (`app.senneweb.online`)
-- **Hosting target:** WordPress (Hostinger Premium) via the REST API — the
-  approved preview is published as a page on the existing senneweb.online site
+- **Hosting target:** the senneweb.online preview proxy (WordPress via REST
+  API) stays up for a while after payment; the real deliverable is the
+  client's own purchased domain, hosted for real as an addon website on our
+  Hostinger Premium plan (same plan senneweb.online itself lives on) — see
+  `agent/hostinger.py`'s `publish_site_to_hosting()`
 
 ## Running it locally
 
@@ -156,6 +163,10 @@ npm run dev   # chat UI on :3000/chat, talking to the local backend on :8000
 | `/upload-logo` | POST | Client's own logo: validates it, extracts its brand colors into the brief, embeds it in the preview |
 | `/upload-photos` | POST | Up to 3 of the client's own photos; any slot left empty falls back to a stock photo |
 | `/publish` | POST | Publishes the thread's preview to WordPress as a public page |
+| `/save-edits` | POST | Merges the in-preview editor's edited texts into the thread's `content` and rebuilds the preview |
+| `/create-checkout` | POST | Starts a Stripe Checkout Session (site + domain one-time, hosting fee recurring with a 30-day trial) |
+| `/webhooks/stripe` | POST | The only trigger for a real publish: on `checkout.session.completed`, buys the domain for real and hosts the site on our Hostinger plan |
+| `/checkout-status` | GET | Polled by the frontend after the Stripe redirect to pick up the resulting `published_url` |
 
 ## Project layout
 
@@ -212,18 +223,33 @@ docs/        notes and decisions
       the Stripe Dashboard pointing at `<backend>/webhooks/stripe` for the
       `checkout.session.completed` event, then copy its signing secret into
       `.env`/Render), and eventually swapping the test key for a live one.**
+- [x] Domain made mandatory (no more "decide later"); real annual price
+      (incl. VAT) shown for the exact domain or for real available
+      alternatives, with an explicit confirm step either way
+- [x] Recurring billing for real: Stripe Checkout now `mode="subscription"`,
+      mixing one-time items (site + domain, charged today) with a recurring
+      hosting-fee item on a 30-day trial (first recurring charge 30 days
+      out) — see `agent/payments.py`
+- [x] Live + test Stripe keys side by side (`STRIPE_TEST_MODE` picks the
+      pair) — no more re-typing keys to go back to testing
+- [x] In-preview inline editor's edits are persisted: `POST /save-edits`
+      merges them into the thread's `content` and rebuilds the preview, so
+      a later `/publish` or Stripe webhook already carries them
+- [x] Real domain purchase + real hosting: on a confirmed Stripe payment,
+      the webhook buys the domain for real (`HOSTINGER_DRY_RUN=false`) and
+      attaches it as an addon website on our own Hostinger Premium plan
+      (same account senneweb.online lives on, up to 100 sites), uploads the
+      generated page as its `index.html`, and issues its TLS cert — see
+      `agent/hostinger.py`'s `publish_site_to_hosting()`
+- [ ] 🔴 **Blocked, not a code issue:** the live Stripe account currently has
+      `charges_enabled: False` (confirmed via `stripe.Account.retrieve()`) —
+      no payment method, including card, is active yet in live mode, so a
+      real checkout session can't be created at all. Needs the account's
+      pending verification resolved in the Stripe Dashboard before a real
+      end-to-end (payment → domain purchase → hosting) test can run.
 - [ ] Optional Instagram/Facebook fields in the client's own contact info
 - [ ] **A real LangChain `Tool` via LangGraph's `ToolNode`** for the next
       step: payments. First place the LLM itself picks an action instead of
       the graph deciding deterministically.
-- [ ] Real domain purchase (flip `HOSTINGER_DRY_RUN` off — real money, no
-      Hostinger sandbox, so this needs a deliberate, awake decision) +
-      automated hosting/site provisioning + publishing to the client's own
-      chosen domain instead of always `senneweb.online`. No Hostinger API
-      for "create a new WordPress site on this hosting account" has been
-      researched yet — that's the big unknown here, not just the purchase.
-- [ ] Capture edits made via the in-preview inline editor (currently
-      visual-only, text-only, never saved) before a real publish — otherwise
-      a client's in-preview edits get silently discarded by `/publish`.
-- [ ] A polished pre-checkout confirmation summary (everything chosen, incl.
-      the new domain) shown right before the "pay" button.
+- [ ] Same ephemeral-disk self-heal already done for `/previews` still needs
+      doing for `/logos` and `/photos`.
