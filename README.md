@@ -152,6 +152,7 @@ npm run dev   # chat UI on :3000/chat, talking to the local backend on :8000
 | `/health` | GET | Liveness check for Render |
 | `/chat` | POST | One interview turn. `thread_id: null` starts a new conversation |
 | `/previews/{file}` | GET | The generated preview HTML, served statically |
+| `/upload-logo` | POST | Client's own logo: validates it, extracts its brand colors into the brief, embeds it in the preview |
 | `/publish` | POST | Publishes the thread's preview to WordPress as a public page |
 
 ## Project layout
@@ -178,7 +179,10 @@ docs/        notes and decisions
 - [x] Chat-driven post-interview edit flow (menu → regenerate just that part)
 - [x] In-preview inline editor (floating button + pencils, visual-only)
 - [x] Interim WhatsApp lead-capture button (while publish/payment isn't automated)
-- [ ] Photo upload (up to 3) + logo upload with color extraction for the palette
+- [x] Logo upload with color extraction for the palette (has_content=True swaps
+      the colors question for an upload; brand colors + the real logo feed
+      straight into the preview)
+- [ ] Photo upload (up to 3)
 - [ ] Optional Instagram/Facebook fields in the client's own contact info
 - [ ] **A real LangChain `Tool` via LangGraph's `ToolNode`** for the next
       step: payments + domain availability. First place the LLM itself picks
