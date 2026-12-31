@@ -63,6 +63,10 @@ export default function ChatPage() {
   const [error, setError] = useState(null);
   const [field, setField] = useState(null); // which brief field this turn asks about
   const [options, setOptions] = useState([]); // this turn's clickable choices, if any
+  const [otherMode, setOtherMode] = useState(false); // "Outro (escrever)" picked on business_type/pages — reveals free text
+  const [phoneCode, setPhoneCode] = useState("+351");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [summary, setSummary] = useState(null); // structured brief, set once done=True
   const [preparing, setPreparing] = useState(false); // answering the interview's last question (slow: builds the site)
   const [checkingDomain, setCheckingDomain] = useState(false); // answering the "domain" question (live Hostinger check)
   const [color1, setColor1] = useState("#1e5fa8");
@@ -102,6 +106,9 @@ export default function ChatPage() {
         logoPlaceholder: "...ou escreva as cores, se preferir não enviar logo agora",
         inputPlaceholder: "Escreva sua resposta...",
         inputAriaLabel: "Sua resposta",
+        selectPlaceholder: "Escolha uma opção…",
+        otherOption: "Outro (escrever)",
+        phonePlaceholder: "912 345 678",
         useColors: "Usar essas cores",
         logoLabel: "Seu logotipo",
         sendLogo: "Enviar logotipo",
@@ -128,6 +135,14 @@ export default function ChatPage() {
         paymentCancelled: "Pagamento cancelado. Você pode tentar de novo quando quiser.",
         checkoutError: "Não consegui iniciar o pagamento. Tente novamente.",
         confirmTitle: "Confirme antes de pagar",
+        confirmBusiness: "Negócio",
+        confirmDomain: "Domínio escolhido",
+        confirmDomainNone: "ainda não escolhido",
+        confirmDomainNote: "O domínio ainda não é cobrado agora — a compra e a mensalidade dele entram numa etapa seguinte, com aviso antes de qualquer cobrança.",
+        confirmColors: "Cores",
+        confirmPages: "Páginas",
+        confirmSiteLine: "Criação do site (IVA incluído)",
+        confirmTotal: "Total a pagar agora",
         confirmPriceLabel: "Valor a pagar agora:",
         confirmButton: "Confirmar e ir para o pagamento",
         confirmCancel: "Voltar",
@@ -171,6 +186,9 @@ export default function ChatPage() {
         logoPlaceholder: "...ou escreve as cores, se preferires não enviar logótipo agora",
         inputPlaceholder: "Escreve a tua resposta...",
         inputAriaLabel: "A tua resposta",
+        selectPlaceholder: "Escolhe uma opção…",
+        otherOption: "Outro (escrever)",
+        phonePlaceholder: "912 345 678",
         useColors: "Usar estas cores",
         logoLabel: "O teu logótipo",
         sendLogo: "Enviar logótipo",
@@ -197,6 +215,14 @@ export default function ChatPage() {
         paymentCancelled: "Pagamento cancelado. Podes tentar outra vez quando quiseres.",
         checkoutError: "Não consegui iniciar o pagamento. Tenta novamente.",
         confirmTitle: "Confirma antes de pagar",
+        confirmBusiness: "Negócio",
+        confirmDomain: "Domínio escolhido",
+        confirmDomainNone: "ainda não escolhido",
+        confirmDomainNote: "O domínio ainda não é cobrado agora — a compra e a mensalidade dele entram numa etapa seguinte, com aviso antes de qualquer cobrança.",
+        confirmColors: "Cores",
+        confirmPages: "Páginas",
+        confirmSiteLine: "Criação do site (IVA incluído)",
+        confirmTotal: "Total a pagar agora",
         confirmPriceLabel: "Valor a pagar agora:",
         confirmButton: "Confirmar e ir para o pagamento",
         confirmCancel: "Voltar",
@@ -285,6 +311,10 @@ export default function ChatPage() {
   }
 
   useEffect(() => {
+    setPhoneCode(market === "br" ? "+55" : "+351");
+  }, [market]);
+
+  useEffect(() => {
     // Scroll only the chat's own message list, never the page — scrollIntoView
     // would also drag the whole page down to follow it.
     const el = msgsRef.current;
@@ -321,6 +351,8 @@ export default function ChatPage() {
       ]);
       setField(data.field);
       setOptions(data.options || []);
+      setOtherMode(false);
+      if (data.summary) setSummary(data.summary);
       if (data.done) {
         setDone(true);
         setPreviewUrl(data.preview_url);
@@ -361,6 +393,14 @@ export default function ChatPage() {
     const label = options[index];
     setOptions([]);
     sendTurn(String(index + 1), 0, label);
+  }
+
+  function handleSendPhone() {
+    const digits = phoneNumber.replace(/\D/g, "");
+    if (digits.length < 6 || loading || done) return;
+    const text = `${phoneCode} ${phoneNumber}`.trim();
+    setPhoneNumber("");
+    sendTurn(text);
   }
 
   function handleConfirmColors() {
@@ -580,43 +620,122 @@ export default function ChatPage() {
                     </button>
                   </div>
                 )}
-                {options.length > 0 && field !== "colors" && (
-                  <div className="option-buttons">
-                    {options.map((opt, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        className="btn btn-option"
-                        onClick={() => handleOptionClick(i)}
-                        disabled={loading}
-                      >
-                        {opt}
-                      </button>
-                    ))}
+                {field === "business_type" && (
+                  <div className="field-select-row">
+                    <select
+                      className="field-select"
+                      disabled={loading}
+                      value={otherMode ? "__other__" : ""}
+                      onChange={(e) => {
+                        if (e.target.value === "__other__") {
+                          setOtherMode(true);
+                          return;
+                        }
+                        handleOptionClick(Number(e.target.value));
+                      }}
+                    >
+                      <option value="" disabled>
+                        {copy.selectPlaceholder}
+                      </option>
+                      {options.map((opt, i) => (
+                        <option key={i} value={i}>
+                          {opt}
+                        </option>
+                      ))}
+                      <option value="__other__">{copy.otherOption}</option>
+                    </select>
                   </div>
                 )}
-                <div className="chat-input">
-                  <input
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleSend()}
-                    placeholder={
-                      field === "colors"
-                        ? copy.colorsPlaceholder
-                        : field === "logo"
-                        ? copy.logoPlaceholder
-                        : field === "photos"
-                        ? copy.photosPlaceholder
-                        : copy.inputPlaceholder
-                    }
-                    aria-label={copy.inputAriaLabel}
-                    disabled={loading}
-                    autoComplete="off"
-                  />
-                  <button onClick={handleSend} disabled={loading || !input.trim()}>
-                    {copy.send}
-                  </button>
-                </div>
+                {(field === "pages" ||
+                  field === "has_content" ||
+                  field === "has_photos" ||
+                  field === "wants_whatsapp" ||
+                  (field === "domain" && options.length > 0)) && (
+                  <div className="option-radios">
+                    {options.map((opt, i) => (
+                      <label key={i} className="radio-option">
+                        <input
+                          type="radio"
+                          name="field-choice"
+                          disabled={loading}
+                          onChange={() => handleOptionClick(i)}
+                        />
+                        <span>{opt}</span>
+                      </label>
+                    ))}
+                    {field === "pages" && (
+                      <label className="radio-option">
+                        <input
+                          type="radio"
+                          name="field-choice"
+                          disabled={loading}
+                          checked={otherMode}
+                          onChange={() => setOtherMode(true)}
+                        />
+                        <span>{copy.otherOption}</span>
+                      </label>
+                    )}
+                  </div>
+                )}
+                {field === "phone" ? (
+                  <div className="chat-input phone-row">
+                    <select
+                      className="phone-code"
+                      value={phoneCode}
+                      onChange={(e) => setPhoneCode(e.target.value)}
+                      disabled={loading}
+                    >
+                      <option value="+351">🇵🇹 +351</option>
+                      <option value="+55">🇧🇷 +55</option>
+                      <option value="+34">🇪🇸 +34</option>
+                      <option value="+33">🇫🇷 +33</option>
+                      <option value="+44">🇬🇧 +44</option>
+                      <option value="+1">🇺🇸 +1</option>
+                    </select>
+                    <input
+                      type="tel"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleSendPhone()}
+                      placeholder={copy.phonePlaceholder}
+                      aria-label={copy.inputAriaLabel}
+                      disabled={loading}
+                      autoComplete="off"
+                    />
+                    <button
+                      onClick={handleSendPhone}
+                      disabled={loading || phoneNumber.replace(/\D/g, "").length < 6}
+                    >
+                      {copy.send}
+                    </button>
+                  </div>
+                ) : (
+                  ["name", "services", "domain", "email", "logo", "photos"].includes(field) ||
+                  (otherMode && (field === "business_type" || field === "pages")) ? (
+                    <div className="chat-input">
+                      <input
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleSend()}
+                        placeholder={
+                          field === "colors"
+                            ? copy.colorsPlaceholder
+                            : field === "logo"
+                            ? copy.logoPlaceholder
+                            : field === "photos"
+                            ? copy.photosPlaceholder
+                            : copy.inputPlaceholder
+                        }
+                        aria-label={copy.inputAriaLabel}
+                        disabled={loading}
+                        autoComplete="off"
+                      />
+                      <button onClick={handleSend} disabled={loading || !input.trim()}>
+                        {copy.send}
+                      </button>
+                    </div>
+                  ) : null
+                )}
               </>
             ) : (
               <div className="chat-done">
@@ -693,17 +812,44 @@ export default function ChatPage() {
 
       <div className="note">{copy.bottomNote}</div>
 
-      {showCheckoutConfirm && (
+      {showCheckoutConfirm && summary && (
         <div className="modal-backdrop" onClick={() => setShowCheckoutConfirm(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <h3>{copy.confirmTitle}</h3>
-            <pre className="modal-summary">{messages[messages.length - 1]?.text}</pre>
+            <dl className="modal-summary-list">
+              <dt>{copy.confirmBusiness}</dt>
+              <dd>
+                {summary.name} · {summary.business_type}
+              </dd>
+              <dt>{copy.confirmDomain}</dt>
+              <dd>
+                {summary.domain ? `www.${summary.domain}` : copy.confirmDomainNone}
+              </dd>
+              {summary.colors?.length > 0 && (
+                <>
+                  <dt>{copy.confirmColors}</dt>
+                  <dd className="modal-swatches">
+                    {summary.colors.map((c, i) => (
+                      <span key={i} className="swatch-dot" style={{ background: c }} title={c} />
+                    ))}
+                  </dd>
+                </>
+              )}
+              {summary.pages?.length > 0 && (
+                <>
+                  <dt>{copy.confirmPages}</dt>
+                  <dd>{summary.pages.join(", ")}</dd>
+                </>
+              )}
+            </dl>
+            {summary.domain && <p className="modal-note">{copy.confirmDomainNote}</p>}
             <div className="modal-price-row">
-              <span>{copy.confirmPriceLabel}</span>
-              <strong>
-                {copy.price}
-                {copy.priceNote && ` (${copy.priceNote})`}
-              </strong>
+              <span>{copy.confirmSiteLine}</span>
+              <strong>{copy.price}</strong>
+            </div>
+            <div className="modal-price-row modal-price-total">
+              <span>{copy.confirmTotal}</span>
+              <strong>{copy.price}</strong>
             </div>
             <div className="modal-actions">
               <button className="btn btn-ghost-chat" onClick={() => setShowCheckoutConfirm(false)}>

@@ -128,6 +128,16 @@ class ChatIn(BaseModel):
     market: str | None = None  # "pt" or "br"; only read on the first call of a thread
 
 
+class BriefSummary(BaseModel):
+    """Structured brief, sent once done=True — the confirmation popup (and
+    any other UI) reads these instead of scraping the reply's own text."""
+    name: str
+    business_type: str
+    domain: str | None = None  # None/"" = client skipped it ("ainda não sei")
+    colors: list[str] = []
+    pages: list[str] = []
+
+
 class ChatOut(BaseModel):
     thread_id: str
     reply: str
@@ -136,6 +146,7 @@ class ChatOut(BaseModel):
     field: str | None = None  # the brief field this turn's question is about
     options: list[str] = []   # this turn's clickable choices, if any (reply's own numbered list is just text)
     editing: bool = False     # mid a post-preview edit exchange (see graph.py)
+    summary: BriefSummary | None = None  # set once done=True
 
 
 class PublishIn(BaseModel):
@@ -200,6 +211,18 @@ def chat(body: ChatIn):
     # WordPress server fetches /previews/{stem}.html from this backend and
     # serves it back under senneweb.online so the link looks like our own site.
     preview_url = f"https://senneweb.online/preview-{Path(preview_path).stem}" if preview_path else None
+    brief = state.get("brief") or {}
+    summary = (
+        BriefSummary(
+            name=brief.get("name") or "",
+            business_type=brief.get("business_type") or "",
+            domain=brief.get("domain") or None,
+            colors=brief.get("colors") or [],
+            pages=brief.get("pages") or [],
+        )
+        if preview_path
+        else None
+    )
 
     return ChatOut(
         thread_id=thread_id,
@@ -209,6 +232,7 @@ def chat(body: ChatIn):
         field=state.get("pending_field"),
         options=state.get("pending_options") or [],
         editing=bool(state.get("edit_target") or state.get("edit_awaiting_menu")),
+        summary=summary,
     )
 
 
