@@ -23,6 +23,8 @@ Endpoints used (OpenAPI v11.2.0):
 """
 import functools
 import time
+import uuid
+from datetime import date
 
 import requests
 
@@ -201,15 +203,64 @@ def setup_ssl(username: str, domain: str) -> dict:
     return r.json() if r.content else {"ok": True}
 
 
+def _robots_txt(domain: str) -> str:
+    return f"User-agent: *\nAllow: /\nSitemap: https://{domain}/sitemap.xml\n"
+
+
+def _sitemap_xml(domain: str) -> str:
+    """The generated site is a single page (sections linked by #anchor, not
+    separate URLs) — so this lists exactly one <url>, which is still worth
+    having: it's what a sitemap submission (Bing/Yandex via IndexNow below,
+    or the client's own Google Search Console later) actually points at."""
+    today = date.today().isoformat()
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"  <url><loc>https://{domain}/</loc><lastmod>{today}</lastmod></url>\n"
+        "</urlset>\n"
+    )
+
+
+def submit_indexnow(username: str, domain: str) -> dict:
+    """Tell Bing/Yandex/Seznam (the IndexNow protocol's search engines —
+    Google doesn't support it, there's no equivalent free+instant API for
+    that one) that the site exists, right now, instead of waiting for them
+    to discover it on their own schedule. The key file lives at the site's
+    own root, which is what proves to IndexNow that whoever is submitting
+    actually controls the domain. Never raises — a failed ping must not
+    undo a publish that already succeeded."""
+    key = uuid.uuid4().hex
+    try:
+        upload_site_file(username, domain, key, filename=f"{key}.txt")
+        r = requests.get(
+            "https://api.indexnow.org/indexnow",
+            params={
+                "url": f"https://{domain}/",
+                "key": key,
+                "keyLocation": f"https://{domain}/{key}.txt",
+            },
+            timeout=15,
+        )
+        return {"ok": r.ok, "status": r.status_code}
+    except Exception as exc:  # noqa: BLE001 — best-effort, never block a publish over this
+        return {"ok": False, "error": str(exc)}
+
+
 def publish_site_to_hosting(domain: str, html: str) -> dict:
     """Full pipeline for a just-bought domain, right after a confirmed
     payment: attach it as an addon website on our Hostinger hosting account,
-    upload the client's static site as its index.html, enable SSL. REAL
-    action on the real hosting account unless HOSTINGER_DRY_RUN=true (then
-    create_website short-circuits and nothing below runs)."""
+    upload the client's static site as its index.html plus robots.txt and
+    sitemap.xml, enable SSL, then ping IndexNow so Bing/Yandex pick it up
+    immediately instead of waiting to discover it. REAL action on the real
+    hosting account unless HOSTINGER_DRY_RUN=true (then create_website
+    short-circuits and nothing below runs)."""
     onboarding = create_website(domain)
     if onboarding.get("dry_run"):
         return onboarding
-    upload_site_file(onboarding["username"], domain, html)
-    ssl = setup_ssl(onboarding["username"], domain)
-    return {"onboarding": onboarding, "ssl": ssl}
+    username = onboarding["username"]
+    upload_site_file(username, domain, html)
+    upload_site_file(username, domain, _robots_txt(domain), filename="robots.txt")
+    upload_site_file(username, domain, _sitemap_xml(domain), filename="sitemap.xml")
+    ssl = setup_ssl(username, domain)
+    indexnow = submit_indexnow(username, domain)
+    return {"onboarding": onboarding, "ssl": ssl, "indexnow": indexnow}

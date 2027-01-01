@@ -1135,8 +1135,14 @@ def _pick_theme(colors: list[str], niche: str = "generic") -> str:
 
 def render_html(
     brief: dict, kit: dict, content: dict, market: str = "pt",
-    thread_id: str = "", api_base: str = "",
+    thread_id: str = "", api_base: str = "", published: bool = False,
 ) -> str:
+    """`published=True` is for the client's OWN live site (uploaded as its
+    index.html by hostinger.publish_site_to_hosting after payment) — it needs
+    a real <title>/meta description/Open Graph/JSON-LD for Google, and must
+    never say "pré-visualização" anywhere a visitor or a search engine can
+    see it. `published=False` (default) keeps the existing preview-branded
+    output (shown before the client approves/pays) unchanged."""
     esc = html.escape
     is_br = market == "br"
     pal = _palette(brief["colors"])
@@ -1326,13 +1332,57 @@ def render_html(
     saber_mais = "Saiba mais" if is_br else "Saber mais"
     contato_heading = "Contato" if is_br else "Contacto"
 
+    # --- SEO (published sites only — see the docstring) -------------------
+    business_label = esc(brief.get("business_type") or kit.get("name") or "")
+    site_url = f"https://{brief['domain']}/" if published and brief.get("domain") else ""
+    page_title = f"{name} — {business_label}" if business_label else name
+    # Meta description: the hero subtitle already reads like ad copy and
+    # names the business — good enough on its own; truncate to Google's
+    # effective limit rather than risk it being cut off mid-sentence.
+    meta_desc = re.sub(r"\s+", " ", h_sub).strip()
+    if len(meta_desc) > 155:
+        meta_desc = meta_desc[:152].rsplit(" ", 1)[0] + "…"
+    seo_head = ""
+    footer_fine = f"{name} · pré-visualização gerada por <span class=\"badge\">senneweb-ai</span> · modelo {esc(kit['name'])}"
+    if published:
+        contact_points = []
+        if phone:
+            contact_points.append(f'"telephone":"{esc(phone)}"')
+        if email:
+            contact_points.append(f'"email":"{esc(email)}"')
+        jsonld = (
+            '{"@context":"https://schema.org","@type":"LocalBusiness",'
+            f'"name":"{name}","description":"{esc(meta_desc)}"'
+            + (f',"url":"{site_url}"' if site_url else "")
+            + (f',"image":"{hero_img}"' if hero_img else "")
+            + ("," + ",".join(contact_points) if contact_points else "")
+            + "}"
+        )
+        seo_head = (
+            f'<meta name="description" content="{esc(meta_desc)}">\n'
+            + (f'<link rel="canonical" href="{site_url}">\n' if site_url else "")
+            + f'<meta property="og:type" content="website">\n'
+            + f'<meta property="og:title" content="{page_title}">\n'
+            + f'<meta property="og:description" content="{esc(meta_desc)}">\n'
+            + (f'<meta property="og:url" content="{site_url}">\n' if site_url else "")
+            + (f'<meta property="og:image" content="{hero_img}">\n' if hero_img else "")
+            + f'<meta name="robots" content="index, follow">\n'
+            + f'<script type="application/ld+json">{jsonld}</script>\n'
+        )
+        # The real site a paying client ends up with must never say "preview"
+        # anywhere a visitor (or Google) can read it — small, honest credit
+        # line instead, same spirit as any agency's "built by" footer note.
+        footer_fine = f"© {name} · site criado com IA por <span class=\"badge\">senneweb-ai</span>"
+    else:
+        seo_head = '<meta name="robots" content="noindex, nofollow">\n'
+
     return f"""<!DOCTYPE html>
 <html lang="{"pt-BR" if is_br else "pt-PT"}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{name} — pré-visualização</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<title>{page_title if published else f"{name} — pré-visualização"}</title>
+{seo_head}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>{css}</style>
@@ -1384,7 +1434,7 @@ def render_html(
       <div class="fcol"><h4>{contato_heading}</h4>{footer_contacts}</div>
     </div>
   </div>
-  <div class="fine">{name} · pré-visualização gerada por <span class="badge">senneweb-ai</span> · modelo {esc(kit["name"])}</div>
+  <div class="fine">{footer_fine}</div>
 </div></footer>
 {wa_button}
 {inline_editor_html(thread_id, api_base) if thread_id else ""}

@@ -564,7 +564,10 @@ async def stripe_webhook(request: Request):
             if item_id:
                 purchase = H.purchase_domain(domain, item_id)
                 if not purchase.get("dry_run"):
-                    site_html = P.render_html(brief, snapshot["template"], snapshot["content"], snapshot.get("market", "pt"))
+                    site_html = P.render_html(
+                        brief, snapshot["template"], snapshot["content"], snapshot.get("market", "pt"),
+                        published=True,
+                    )
                     H.publish_site_to_hosting(domain, site_html)
         except Exception:  # noqa: BLE001 — never fail the webhook over this
             pass
