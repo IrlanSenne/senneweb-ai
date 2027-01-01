@@ -21,6 +21,7 @@ KITS = {
     "legal": {"slug": "law-firm", "name": "Advocacia & Jurídico"},
     "sports": {"slug": "sports-fitness", "name": "Desporto & Fitness"},
     "barber": {"slug": "barbershop", "name": "Barbearia"},
+    "construction": {"slug": "construction-remodel", "name": "Construção & Remodelações"},
     "services": {"slug": "pro-services", "name": "Serviços & Portefólio"},
     "generic": {"slug": "generic-business", "name": "Negócio"},
 }
@@ -32,6 +33,7 @@ KITS_BR = {
     "legal": {"slug": "law-firm", "name": "Advocacia & Jurídico"},
     "sports": {"slug": "sports-fitness", "name": "Esportes & Fitness"},
     "barber": {"slug": "barbershop", "name": "Barbearia"},
+    "construction": {"slug": "construction-remodel", "name": "Construção & Reformas"},
     "services": {"slug": "pro-services", "name": "Serviços & Portfólio"},
     "generic": {"slug": "generic-business", "name": "Negócio"},
 }
@@ -62,12 +64,20 @@ NICHE_KEYWORDS = {
              "cozinha", "catering", "gelat", "pastelar", "lanchonete", "menu"],
     "ecommerce": ["loja", "shop", "venda", "e-commerce", "ecommerce", "produto",
                   "comercio", "store"],
+    # Construction proper (building/renovation companies, a strong sector in
+    # Portugal) gets its own niche, checked before 'services' — otherwise a
+    # broad services word like "profiss"/"empreit..." would win first.
+    # "pedreir" (mason) moved here from 'services': it's construction work,
+    # not an individual home-repair trade.
+    "construction": ["construt", "construcao", "construção", "empreiteir", "empreitad",
+                      "obras", "remodelac", "renovac", "reforma", "reformas",
+                      "engenharia civil", "alvenaria", "pedreir"],
     "services": ["servico", "portef", "portfolio",
                  "arquitet", "design", "consult", "freelance", "profiss",
                  # trades / home-repair — same niche (professional, no-nonsense
                  # theme fits these fine; they don't need their own template)
                  "encanador", "canaliza", "picheleiro", "desentupi",
-                 "eletricista", "electricista", "serralh", "pedreir",
+                 "eletricista", "electricista", "serralh",
                  "pintor", "pintura", "carpinteir", "marcenari", "jardinag",
                  "climatiza", "ar condicionado", "chaveir"],
 }
@@ -131,6 +141,12 @@ SPECIALTIES: dict[str, list[tuple[list[str], str]]] = {
         (["cosmetic", "beleza"], "Loja de Cosméticos"),
         (["suplement"], "Loja de Suplementos"),
     ],
+    "construction": [
+        (["empreiteir", "empreitad", "construtora", "construcao civil"], "Construção Civil / Empreiteiro"),
+        (["remodelac", "renovac", "reforma"], "Remodelações e Renovações"),
+        (["engenharia civil"], "Engenharia Civil"),
+        (["alvenaria", "pedreir"], "Alvenaria / Pedreiro"),
+    ],
     "services": [
         (["arquitet"], "Arquitetura"),
         (["design grafic", "designer grafic"], "Design Gráfico"),
@@ -142,7 +158,6 @@ SPECIALTIES: dict[str, list[tuple[list[str], str]]] = {
         (["encanador", "canaliza", "picheleiro", "desentupi"], "Canalização / Encanador"),
         (["eletricista", "electricista"], "Eletricista"),
         (["serralh"], "Serralharia"),
-        (["pedreir"], "Pedreiro / Construção"),
         (["pintor", "pintura"], "Pintura"),
         (["carpinteir", "marcenari"], "Carpintaria / Marcenaria"),
         (["jardinag"], "Jardinagem"),

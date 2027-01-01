@@ -135,6 +135,7 @@ NICHE_ICON = {
     "legal": '<path d="M12 3v17M7.5 20h9M5 8h14"/><path d="M5 8l-2.3 4.6a2.7 2.7 0 0 0 5.4 0z"/><path d="M19 8l-2.3 4.6a2.7 2.7 0 0 0 5.4 0z"/>',
     "sports": '<circle cx="6.5" cy="6.5" r="3.5"/><circle cx="17.5" cy="17.5" r="3.5"/><path d="M9 9l6 6"/>',
     "barber": '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>',
+    "construction": '<path d="M4 18a8 8 0 0 1 16 0z"/><path d="M2 18h20"/><path d="M12 6V3"/><path d="M9 6h6"/>',
     "generic": '<path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/>',
 }
 
@@ -165,6 +166,8 @@ HERO = {
                "Treino, acompanhamento e motivação, na {name}.", "Marcar aula experimental"),
     "barber": ("O seu visual, no <span class='hl'>ponto certo</span>.",
                "Cortes e cuidado masculino com atenção ao detalhe, na {name}.", "Marcar corte"),
+    "construction": ("Construímos o seu <span class='hl'>projeto</span>, do início ao fim.",
+                      "Obras e remodelações com rigor e qualidade, na {name}.", "Pedir orçamento"),
     "generic": ("Bem-vindo à <span class='hl'>{name}</span>.",
                 "Profissionalismo e dedicação em cada detalhe.", "Fale connosco"),
 }
@@ -184,6 +187,8 @@ HERO_BR = {
                "Treino, acompanhamento e motivação, na {name}.", "Marcar aula experimental"),
     "barber": ("Seu visual, no <span class='hl'>ponto certo</span>.",
                "Cortes e cuidado masculino com atenção ao detalhe, na {name}.", "Marcar horário"),
+    "construction": ("Construímos seu <span class='hl'>projeto</span>, do início ao fim.",
+                      "Obras e reformas com rigor e qualidade, na {name}.", "Pedir orçamento"),
     "generic": ("Bem-vindo à <span class='hl'>{name}</span>.",
                 "Profissionalismo e dedicação em cada detalhe.", "Fale conosco"),
 }
@@ -206,6 +211,8 @@ CTA_BAND = {
                "Dê o primeiro passo hoje — adaptamos o plano ao seu nível e aos seus objetivos."),
     "barber": ("Pronto para um corte à altura?",
                "Marque o seu horário — tratamos do resto, do corte à barba."),
+    "construction": ("Pronto para começar a sua obra?",
+                      "Fale connosco e receba um orçamento sem compromisso."),
     "generic": ("Vamos conversar sobre o que precisa.",
                 "Fale connosco e vamos perceber juntos a melhor forma de o ajudar."),
 }
@@ -225,6 +232,8 @@ CTA_BAND_BR = {
                "Dê o primeiro passo hoje — adaptamos o plano ao seu nível e aos seus objetivos."),
     "barber": ("Pronto pra um corte à altura?",
                "Marque seu horário — a gente cuida do resto, do corte à barba."),
+    "construction": ("Pronto pra começar sua obra?",
+                      "Fale conosco e receba um orçamento sem compromisso."),
     "generic": ("Vamos conversar sobre o que você precisa.",
                 "Fale com a gente e vamos entender juntos a melhor forma de ajudar você."),
 }
@@ -260,6 +269,10 @@ VALUE_TILES = {
                ("scissors", "Barbeiros experientes", "Técnica e precisão"),
                ("star", "Produtos de qualidade", "Cuidado completo"),
                ("clock", "Sem demoras", "O seu tempo importa")],
+    "construction": [("shield", "Trabalho seguro", "Normas em primeiro lugar"),
+                      ("calendar", "Prazos cumpridos", "Planeamento rigoroso"),
+                      ("star", "Mão de obra qualificada", "Equipa experiente"),
+                      ("chat", "Orçamento claro", "Sem surpresas no final")],
     "generic": [("calendar", "Fácil de contactar", "Quando precisar"),
                 ("shield", "Confiança", "Trabalho sério"),
                 ("bolt", "Resposta rápida", "Sem esperas"),
@@ -295,6 +308,10 @@ VALUE_TILES_BR = {
                ("scissors", "Barbeiros experientes", "Técnica e precisão"),
                ("star", "Produtos de qualidade", "Cuidado completo"),
                ("clock", "Sem demora", "Seu tempo importa")],
+    "construction": [("shield", "Trabalho seguro", "Normas em primeiro lugar"),
+                      ("calendar", "Prazos cumpridos", "Planejamento rigoroso"),
+                      ("star", "Mão de obra qualificada", "Equipe experiente"),
+                      ("chat", "Orçamento claro", "Sem surpresas no final")],
     "generic": [("calendar", "Fácil de contatar", "Quando você precisar"),
                 ("shield", "Confiança", "Trabalho sério"),
                 ("bolt", "Resposta rápida", "Sem demora"),
@@ -352,6 +369,13 @@ WHY_US = {
         ("heart", "Ambiente descontraído", "Um espaço pensado para relaxar enquanto é tratado."),
         ("shield", "Higiene em primeiro lugar", "Material e espaço sempre cuidados."),
         ("clock", "Pontualidade", "O seu tempo é respeitado.")]),
+    "construction": ("Uma obra em que pode confiar", [
+        ("shield", "Segurança em primeiro lugar", "Cumprimos as normas em cada fase da obra."),
+        ("calendar", "Planeamento rigoroso", "Prazos definidos e cumpridos."),
+        ("star", "Equipa qualificada", "Profissionais experientes em cada especialidade."),
+        ("chat", "Orçamento transparente", "Sabe sempre o que vai pagar, sem surpresas."),
+        ("bolt", "Resposta rápida", "Visitamos o local e respondemos com agilidade."),
+        ("heart", "Acompanhamento próximo", "Mantemo-lo informado em cada etapa.")]),
     "generic": ("Porque somos a escolha certa", [
         ("heart", "Atendimento próximo", "Tratamos cada cliente como único."),
         ("shield", "Confiança", "Um trabalho sério, do início ao fim."),
@@ -411,6 +435,13 @@ WHY_US_BR = {
         ("heart", "Ambiente descontraído", "Um espaço pensado pra você relaxar enquanto é atendido."),
         ("shield", "Higiene em primeiro lugar", "Material e espaço sempre cuidados."),
         ("clock", "Pontualidade", "Seu tempo é respeitado.")]),
+    "construction": ("Uma obra em que você pode confiar", [
+        ("shield", "Segurança em primeiro lugar", "Cumprimos as normas em cada fase da obra."),
+        ("calendar", "Planejamento rigoroso", "Prazos definidos e cumpridos."),
+        ("star", "Equipe qualificada", "Profissionais experientes em cada especialidade."),
+        ("chat", "Orçamento transparente", "Você sempre sabe o que vai pagar, sem surpresas."),
+        ("bolt", "Resposta rápida", "Visitamos o local e respondemos com agilidade."),
+        ("heart", "Acompanhamento próximo", "Mantemos você informado em cada etapa.")]),
     "generic": ("Por que somos a escolha certa", [
         ("heart", "Atendimento próximo", "Tratamos cada cliente como único."),
         ("shield", "Confiança", "Um trabalho sério, do início ao fim."),
@@ -457,6 +488,11 @@ STEPS = {
         ("Diga o que pretende", "Corte, barba ou os dois — à sua escolha."),
         ("Deixe-se cuidar", "Relaxe enquanto tratamos do seu visual."),
         ("Saia renovado", "Pronto para o que vier a seguir.")]),
+    "construction": ("Como trabalhamos", [
+        ("Visita ao local", "Avaliamos o espaço e as suas necessidades."),
+        ("Orçamento", "Apresentamos uma proposta clara e detalhada."),
+        ("Execução da obra", "Tratamos de tudo, com rigor e segurança."),
+        ("Entrega final", "Vistoria final e obra pronta a usar.")]),
     "generic": ("Como funciona", [
         ("Fale connosco", "Diga-nos o que precisa."),
         ("Proposta", "Apresentamos a melhor solução."),
@@ -500,6 +536,11 @@ STEPS_BR = {
         ("Diga o que você quer", "Corte, barba ou os dois — à sua escolha."),
         ("Relaxe e aproveite", "A gente cuida do seu visual."),
         ("Saia renovado", "Pronto pra onde você for.")]),
+    "construction": ("Como trabalhamos", [
+        ("Visita ao local", "Avaliamos o espaço e suas necessidades."),
+        ("Orçamento", "Apresentamos uma proposta clara e detalhada."),
+        ("Execução da obra", "Cuidamos de tudo, com rigor e segurança."),
+        ("Entrega final", "Vistoria final e obra pronta pra usar.")]),
     "generic": ("Como funciona", [
         ("Fale conosco", "Diga pra gente o que você precisa."),
         ("Proposta", "Apresentamos a melhor solução."),
@@ -548,6 +589,11 @@ FAQS = {
         ("Fazem corte e barba na mesma marcação?", "Sim, pode combinar os dois serviços — contacte-nos para confirmar o tempo necessário."),
         ("Atendem crianças?", "Contacte-nos para confirmar se este serviço está disponível."),
         ("Como posso cancelar ou remarcar?", "Avise-nos com antecedência por telefone ou WhatsApp e encontramos um novo horário.")]),
+    "construction": ("Perguntas frequentes", [
+        ("Como peço um orçamento para a minha obra?", "Contacte-nos por telefone, email ou WhatsApp com os detalhes do projeto e agendamos uma visita ao local."),
+        ("Trabalham em obras pequenas e grandes?", "Contacte-nos com os detalhes do seu projeto e confirmamos se conseguimos ajudar."),
+        ("Quanto tempo demora a obra?", "Depende da dimensão e complexidade — após a visita ao local, damos-lhe um prazo realista."),
+        ("Dão garantia no trabalho realizado?", "Contacte-nos para conhecer as condições de garantia aplicáveis ao seu projeto.")]),
     "generic": ("Perguntas frequentes", [
         ("Como posso entrar em contacto?", "Por telefone, email ou WhatsApp — escolha o que for mais conveniente."),
         ("Trabalham na minha zona?", "Contacte-nos com a sua localização e confirmamos se conseguimos ajudar."),
@@ -591,6 +637,11 @@ FAQS_BR = {
         ("Vocês fazem corte e barba no mesmo horário?", "Sim, você pode combinar os dois serviços — fale conosco para confirmar o tempo necessário."),
         ("Vocês atendem crianças?", "Fale conosco para confirmar se esse serviço está disponível."),
         ("Como posso cancelar ou remarcar?", "Avise com antecedência por telefone ou WhatsApp e encontramos um novo horário.")]),
+    "construction": ("Perguntas frequentes", [
+        ("Como peço um orçamento pra minha obra?", "Fale conosco por telefone, email ou WhatsApp com os detalhes do projeto e agendamos uma visita ao local."),
+        ("Vocês fazem obras pequenas e grandes?", "Fale conosco com os detalhes do seu projeto e confirmamos se conseguimos ajudar."),
+        ("Quanto tempo demora a obra?", "Depende do tamanho e da complexidade — depois da visita ao local, damos um prazo realista."),
+        ("Vocês dão garantia no trabalho realizado?", "Fale conosco para conhecer as condições de garantia aplicáveis ao seu projeto.")]),
     "generic": ("Perguntas frequentes", [
         ("Como posso entrar em contato?", "Por telefone, email ou WhatsApp — escolha o que for mais conveniente para você."),
         ("Vocês atendem na minha região?", "Fale conosco com sua localização e confirmamos se conseguimos ajudar você."),
@@ -1053,6 +1104,7 @@ NICHE_DEFAULT_THEME = {
     "ecommerce": "dark",
     "legal": "dark",
     "services": "dark",
+    "construction": "dark",
     "generic": "dark",
 }
 

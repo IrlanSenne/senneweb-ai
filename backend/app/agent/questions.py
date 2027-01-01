@@ -23,6 +23,7 @@ QUESTIONS: dict[str, dict] = {
             "Advocacia / Direito",
             "Desporto / Ginásio / Personal Trainer",
             "Barbearia / Salão de beleza",
+            "Construção / Remodelações",
             "Loja online",
             "Portefólio / Serviços profissionais",
         ],
@@ -103,6 +104,7 @@ QUESTIONS_BR: dict[str, dict] = {
             "Advocacia / Direito",
             "Esportes / Academia / Personal Trainer",
             "Barbearia / Salão de beleza",
+            "Construção / Reformas",
             "Loja virtual",
             "Portfólio / Serviços profissionais",
         ],
@@ -238,6 +240,7 @@ SERVICE_EXAMPLES = {
     "legal": "ex: direito criminal, tributário, direito de família",
     "sports": "ex: personal training, aulas de grupo, avaliação física",
     "barber": "ex: corte, barba, sobrancelha",
+    "construction": "ex: remodelações, obras de raiz, alvenaria",
     "services": "ex: consultoria, projetos, manutenção",
     "generic": "ex: serviço A, serviço B, serviço C",
 }
@@ -249,6 +252,7 @@ SERVICE_EXAMPLES_BR = {
     "legal": "ex: direito criminal, tributário, direito de família",
     "sports": "ex: personal training, aulas em grupo, avaliação física",
     "barber": "ex: corte, barba, sobrancelha",
+    "construction": "ex: reformas, obras do zero, alvenaria",
     "services": "ex: consultoria, projetos, manutenção",
     "generic": "ex: serviço A, serviço B, serviço C",
 }
