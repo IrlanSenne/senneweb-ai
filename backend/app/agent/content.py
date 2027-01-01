@@ -9,6 +9,7 @@ generated strings and prompts are Portuguese (client-facing); code is English.
 """
 import unicodedata
 
+from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from app.agent.llm import get_llm
@@ -34,6 +35,84 @@ class PageContent(BaseModel):
     cta: str = Field(description="Short call-to-action button text")
 
 
+# Fixed per market (pt/br) — identical on every call that shares a market, so
+# it's the same prefix whether this is client #1's "Início" or client #400's
+# "Contacto". That's what makes it worth separating from the human turn:
+# Anthropic's prompt caching keys off an exact, reused prefix, and a rule that
+# never changes between calls is exactly what belongs in `system`, not mixed
+# in with each call's client-specific data (see write_page below). It also
+# means our hardest rule (never invent facts) sits where the model treats
+# instructions as authoritative, instead of competing with per-call content.
+def _system_prompt(market: str) -> str:
+    language_line = (
+        "Escreve sempre em português do Brasil (nunca de Portugal)."
+        if market == "br"
+        else "Escreve sempre em português de Portugal (nunca do Brasil)."
+    )
+    return (
+        "Escreves o conteúdo de páginas de um site profissional para negócios "
+        "reais, a pedido de uma agência de criação de sites com IA.\n"
+        f"{language_line}\n\n"
+        "REGRA ABSOLUTA sobre o nome do negócio: NUNCA escrevas o nome tu mesmo "
+        "— nem mesmo copiando-o. Sempre que precisares de o mencionar, escreve "
+        "literalmente o marcador {NOME} (com chavetas, exatamente assim, sem "
+        "traduzir nem explicar o marcador). O nosso sistema substitui {NOME} "
+        "pelo nome real depois — isto evita erros de ortografia do nome.\n\n"
+        "REGRA IMPORTANTE: não inventes FACTOS sobre o negócio — nada de história, "
+        "datas, números, anos de experiência, nomes de pessoas, moradas, telefones, "
+        "emails nem testemunhos. Escreve apenas apresentação e benefícios genéricos "
+        "e verdadeiros para este tipo de negócio e serviços.\n\n"
+        "Sempre que a página pedida for \"Sobre\"/\"Quem somos\" (ou equivalente), "
+        "escreve sobre a missão, os valores e o compromisso do negócio em termos "
+        "GENÉRICOS e PERSUASIVOS (dedicação, qualidade, atenção personalizada, "
+        "confiança, cuidado com o cliente) — tem de servir qualquer negócio deste "
+        "tipo sem soar vago. NÃO inventes história, ano de fundação, número de "
+        "anos de experiência nem nomes de fundadores.\n\n"
+        "O campo 'Negócio' que receberes pode ser uma categoria ampla (ex: "
+        "'Restaurante / Café' pode ser só um dos dois), pode estar com erros de "
+        "escrita, ou pode ser vago. Interpreta o tipo de negócio MAIS PROVÁVEL "
+        "cruzando esse campo com os serviços oferecidos e o nome do negócio, e "
+        "escreve o texto já ajustado a essa interpretação — sem mencionar que "
+        "interpretaste nada e sem pedir esclarecimentos.\n\n"
+        "Tom profissional, claro e acolhedor, objetivo (sem rodeios). Podes ser "
+        "PERSUASIVO — realça com convicção os benefícios genuínos deste tipo de "
+        "negócio — mas sem exagerar nem soar a publicidade vazia ou cheia de "
+        "adjetivos: mantém-te credível e concreto. Cada secção deve ter um "
+        "parágrafo substancial (3 a 5 frases), nunca uma ou duas linhas soltas — "
+        "a página deve parecer completa, não um esboço.\n\n"
+        "Devolve sempre um título, um subtítulo, 2 a 3 secções (cabeçalho + "
+        "texto) e uma call-to-action curta."
+    )
+
+
+# Everything that actually changes from call to call: which page, which
+# client, which services/colors/specialty, and any edit feedback. No rules
+# here — those all live in _system_prompt above.
+def _human_prompt(brief: dict, kit: dict, page: str, feedback: str | None) -> str:
+    services = ", ".join(brief.get("services") or [])
+    specialty = kit.get("specialty")
+    specialty_line = (
+        f"Especialidade específica deste negócio: {specialty}. Escreve o texto já "
+        "focado nisso (não em termos genéricos do setor todo)."
+        if specialty else ""
+    )
+    lines = [
+        f'Escreve o conteúdo da página "{page}".',
+        f'Negócio: {brief["business_type"]}.',
+    ]
+    if specialty_line:
+        lines.append(specialty_line)
+    if services:
+        lines.append(f"Serviços oferecidos: {services}.")
+    lines.append(f"Cores da marca: {', '.join(brief['colors'])}.")
+    if feedback:
+        lines.append(
+            f'O cliente pediu esta alteração a uma versão anterior desta página: '
+            f'"{feedback}". Escreve a página já com isso em conta.'
+        )
+    return "\n".join(lines)
+
+
 def write_page(
     brief: dict, kit: dict, page: str, feedback: str | None = None, market: str = "pt"
 ) -> dict:
@@ -53,65 +132,11 @@ def write_page(
     Portuguese variant the LLM is told to write in.
     """
     llm = get_llm().with_structured_output(PageContent)
-    services = ", ".join(brief.get("services") or [])
-    language_line = (
-        "em português do Brasil (nunca de Portugal).\n"
-        if market == "br"
-        else "em português de Portugal (nunca do Brasil).\n"
-    )
-    about_note = (
-        'Esta é a página "Sobre"/"Quem somos". Escreve sobre a missão, os '
-        "valores e o compromisso do negócio em termos GENÉRICOS e PERSUASIVOS "
-        "(dedicação, qualidade, atenção personalizada, confiança, cuidado com "
-        "o cliente) — tem de servir qualquer negócio deste tipo sem soar vago. "
-        "NÃO inventes história, ano de fundação, número de anos de experiência, "
-        "nomes de fundadores nem qualquer facto específico que não foi dado.\n"
-        if _is_about(page) else ""
-    )
-    specialty = kit.get("specialty")
-    specialty_line = (
-        f"Especialidade específica deste negócio: {specialty}. Escreve o texto já "
-        "focado nisso (não em termos genéricos do setor todo).\n"
-        if specialty else
-        "O campo 'Negócio' pode ser uma categoria ampla (ex: 'Restaurante / Café' "
-        "pode ser só um dos dois), pode estar com erros de escrita, ou pode ser "
-        "vago. Interpreta o tipo de negócio MAIS PROVÁVEL cruzando esse campo com "
-        "os serviços oferecidos (abaixo) e o nome do negócio, e escreve o texto já "
-        "ajustado a essa interpretação — sem mencionar que interpretaste nada, sem "
-        "pedir esclarecimentos e sem inventar factos que não foram dados.\n"
-    )
-    prompt = (
-        f'Escreve o conteúdo da página "{page}" de um site profissional, '
-        + language_line
-        + f'Negócio: {brief["business_type"]}.\n'
-        + specialty_line
-        + "REGRA ABSOLUTA sobre o nome do negócio: NUNCA escrevas o nome tu mesmo "
-        "— nem mesmo copiando-o. Sempre que precisares de o mencionar, escreve "
-        "literalmente o marcador {NOME} (com chavetas, exatamente assim, sem "
-        "traduzir nem explicar o marcador). O nosso sistema substitui {NOME} "
-        "pelo nome real depois — isto evita erros de ortografia do nome.\n"
-        + (f"Serviços oferecidos: {services}.\n" if services else "")
-        + f"Cores da marca: {', '.join(brief['colors'])}.\n"
-        + about_note
-        + "Tom profissional, claro e acolhedor, objetivo (sem rodeios).\n"
-        "Podes ser PERSUASIVO — realça com convicção os benefícios genuínos deste "
-        "tipo de negócio — mas sem exagerar nem soar a publicidade vazia ou "
-        "cheia de adjetivos: mantém-te credível e concreto. Cada secção deve ter "
-        "um parágrafo substancial (3 a 5 frases), nunca uma ou duas linhas soltas "
-        "— a página deve parecer completa, não um esboço.\n"
-        "REGRA IMPORTANTE: não inventes FACTOS sobre o negócio — nada de história, "
-        "datas, números, anos de experiência, nomes de pessoas, moradas, telefones, "
-        "emails nem testemunhos. Escreve apenas apresentação e benefícios genéricos "
-        "e verdadeiros para este tipo de negócio e serviços.\n"
-        "Devolve um título, um subtítulo, 2 a 3 secções (cabeçalho + texto) "
-        "e uma call-to-action curta."
-        + (
-            f'\nO cliente pediu esta alteração a uma versão anterior desta página: '
-            f'"{feedback}". Escreve a página já com isso em conta.'
-            if feedback else ""
-        )
-    )
-    result: PageContent = llm.invoke(prompt)
+    messages = [
+        SystemMessage(content=_system_prompt(market)),
+        HumanMessage(content=_human_prompt(brief, kit, page, feedback)),
+    ]
+    result: PageContent = llm.invoke(messages)
     return _fill_name(result.model_dump(), brief["name"])
 
 
