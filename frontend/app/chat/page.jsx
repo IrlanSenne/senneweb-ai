@@ -62,6 +62,8 @@ export default function ChatPage() {
   const [confirmingPayment, setConfirmingPayment] = useState(false);
   const [showCheckoutConfirm, setShowCheckoutConfirm] = useState(false);
   const [error, setError] = useState(null);
+  const [waking, setWaking] = useState(false); // past the 1st retry: likely a cold start, not a quick hiccup
+  const lastFailedTurnRef = useRef(null); // {text, displayText} so the retry button can replay the exact same turn
   const [field, setField] = useState(null); // which brief field this turn asks about
   const [options, setOptions] = useState([]); // this turn's clickable choices, if any
   const [otherMode, setOtherMode] = useState(false); // "Outro (escrever)" picked on business_type/pages — reveals free text
@@ -103,6 +105,9 @@ export default function ChatPage() {
         typingPreparing: "preparando seu site…",
         typingWriting: "escrevendo…",
         typingDomain: "verificando a disponibilidade do seu domínio…",
+        typingWaking: "o assistente estava dormindo, só um instante pra acordar…",
+        retryButton: "Tentar de novo",
+        wakeFailed: "O assistente está demorando demais. Tenta de novo em alguns segundos.",
         colorsPlaceholder: "...ou escreva o nome das cores",
         logoPlaceholder: "...ou escreva as cores, se preferir não enviar logo agora",
         inputPlaceholder: "Escreva sua resposta...",
@@ -185,6 +190,9 @@ export default function ChatPage() {
         typingPreparing: "a preparar o teu site…",
         typingWriting: "a escrever…",
         typingDomain: "a verificar a disponibilidade do teu domínio…",
+        typingWaking: "o assistente estava a dormir, só um instante a acordar…",
+        retryButton: "Tentar de novo",
+        wakeFailed: "O assistente está a demorar demais. Tenta de novo daqui a uns segundos.",
         colorsPlaceholder: "...ou escreve o nome das cores",
         logoPlaceholder: "...ou escreve as cores, se preferires não enviar logótipo agora",
         inputPlaceholder: "Escreve a tua resposta...",
@@ -329,15 +337,20 @@ export default function ChatPage() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, loading]);
 
-  // Render's free tier sleeps the backend after inactivity; the first request
-  // after that can take 30-50s to wake it up and sometimes fails outright
-  // before it's ready. Retry a few times with backoff instead of leaving the
-  // first-time visitor stuck on a bare "failed to fetch".
-  const WAKE_RETRY_DELAYS_MS = [4000, 10000, 18000];
+  // Two free-tier services can be asleep at once: Render (backend, sleeps
+  // after ~15 min idle) and Neon (the Postgres checkpointer, suspends its
+  // own compute separately). A GitHub Actions cron now pings /health every
+  // ~10 min to keep both warm (.github/workflows/keepalive.yml) so this
+  // should be rare — but GitHub's scheduler can slip under load, so this
+  // stays as the safety net: retry with backoff for up to ~90s covers even
+  // a double cold start, instead of leaving the visitor on a bare
+  // "failed to fetch" after a few seconds.
+  const WAKE_RETRY_DELAYS_MS = [3000, 6000, 10000, 15000, 20000, 25000];
 
   async function sendTurn(text, attempt = 0, displayText = undefined) {
     setLoading(true);
     setError(null);
+    if (attempt === 0) setWaking(false);
     const isFirstCall = !threadRef.current;
     try {
       const res = await fetch(`${API}/chat`, {
@@ -373,15 +386,20 @@ export default function ChatPage() {
         } catch {}
       }
       setLoading(false);
+      setWaking(false);
       setPreparing(false);
       setCheckingDomain(false);
+      lastFailedTurnRef.current = null;
     } catch (e) {
       if (isFirstCall && attempt < WAKE_RETRY_DELAYS_MS.length) {
-        setTimeout(() => sendTurn(text, attempt + 1), WAKE_RETRY_DELAYS_MS[attempt]);
+        if (attempt >= 1) setWaking(true); // 2nd+ miss: probably a real cold start, say so
+        setTimeout(() => sendTurn(text, attempt + 1, displayText), WAKE_RETRY_DELAYS_MS[attempt]);
         return; // keep "loading" on — still trying, not a final failure yet
       }
-      setError(e.message);
+      lastFailedTurnRef.current = isFirstCall ? { text, displayText } : null;
+      setError(isFirstCall ? copy.wakeFailed : e.message);
       setLoading(false);
+      setWaking(false);
       setPreparing(false);
       setCheckingDomain(false);
     }
@@ -541,7 +559,13 @@ export default function ChatPage() {
               ))}
               {loading && (
                 <div className="msg bot typing">
-                  {checkingDomain ? copy.typingDomain : preparing ? copy.typingPreparing : copy.typingWriting}
+                  {waking
+                    ? copy.typingWaking
+                    : checkingDomain
+                    ? copy.typingDomain
+                    : preparing
+                    ? copy.typingPreparing
+                    : copy.typingWriting}
                 </div>
               )}
             </div>
@@ -791,7 +815,23 @@ export default function ChatPage() {
         </div>
       </section>
 
-      {error && <p className="chat-error">{error}</p>}
+      {error && (
+        <p className="chat-error">
+          {error}
+          {lastFailedTurnRef.current && (
+            <button
+              type="button"
+              className="btn btn-retry"
+              onClick={() => {
+                const { text, displayText } = lastFailedTurnRef.current;
+                sendTurn(text, 0, displayText);
+              }}
+            >
+              {copy.retryButton}
+            </button>
+          )}
+        </p>
+      )}
 
       <section className="pricing">
         <div className="wrap">

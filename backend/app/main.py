@@ -48,7 +48,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from pydantic import BaseModel
 import stripe
 
-from app.config import BACKEND_PUBLIC_URL
+from app.config import BACKEND_PUBLIC_URL, settings
 from app.agent import hostinger as H
 from app.agent import logo as L
 from app.agent import payments as PAY
@@ -194,7 +194,22 @@ class PhotosOut(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    """Liveness check. Also opens a throwaway connection to Postgres (Neon)
+    when DATABASE_URL is set: Neon's free tier suspends its compute after a
+    few idle minutes too, so a ping that only wakes Render (and leaves Neon
+    asleep) still leaves the first real /chat slow. Best-effort: a DB hiccup
+    here must never turn a liveness check into a 500."""
+    db_status = "skip"
+    if settings.database_url:
+        try:
+            import psycopg
+
+            with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+                conn.execute("SELECT 1")
+            db_status = "ok"
+        except Exception:
+            db_status = "error"
+    return {"status": "ok", "db": db_status}
 
 
 @app.post("/chat", response_model=ChatOut)
