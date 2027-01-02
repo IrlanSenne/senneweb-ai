@@ -16,7 +16,12 @@ def _norm(text: str) -> str:
 # niche -> kit (placeholder slugs, replace with real Elementor kits later)
 KITS = {
     "health": {"slug": "health-clinic", "name": "Clínica & Saúde"},
+    "dentist": {"slug": "dental-clinic", "name": "Clínica Dentária"},
+    "physio": {"slug": "physio-clinic", "name": "Fisioterapia"},
+    "psychology": {"slug": "psychology-clinic", "name": "Psicologia"},
     "food": {"slug": "restaurant", "name": "Restaurante & Café"},
+    "cafe": {"slug": "cafe", "name": "Café"},
+    "restaurant": {"slug": "restaurant-fine", "name": "Restaurante"},
     "ecommerce": {"slug": "online-shop", "name": "Loja Online"},
     "legal": {"slug": "law-firm", "name": "Advocacia & Jurídico"},
     "sports": {"slug": "sports-fitness", "name": "Desporto & Fitness"},
@@ -28,7 +33,12 @@ KITS = {
 
 KITS_BR = {
     "health": {"slug": "health-clinic", "name": "Clínica & Saúde"},
+    "dentist": {"slug": "dental-clinic", "name": "Clínica Odontológica"},
+    "physio": {"slug": "physio-clinic", "name": "Fisioterapia"},
+    "psychology": {"slug": "psychology-clinic", "name": "Psicologia"},
     "food": {"slug": "restaurant", "name": "Restaurante & Lanchonete"},
+    "cafe": {"slug": "cafe", "name": "Cafeteria"},
+    "restaurant": {"slug": "restaurant-fine", "name": "Restaurante"},
     "ecommerce": {"slug": "online-shop", "name": "Loja Virtual"},
     "legal": {"slug": "law-firm", "name": "Advocacia & Jurídico"},
     "sports": {"slug": "sports-fitness", "name": "Esportes & Fitness"},
@@ -57,11 +67,24 @@ NICHE_KEYWORDS = {
     "sports": ["personal trainer", "ginasio", "academia", "gym",
                "fitness", "educacao fisica", "treinador",
                "desporto", "esporte", "crossfit", "pilates", "yoga"],
-    "health": ["dentist", "clinic", "saude", "medic",
-               "fisio", "fisioterap", "massag", "massoterap", "terap", "estetic",
-               "psico", "psiquiatr", "nutricion"],
-    "food": ["restaurante", "cafe", "bar", "pizza", "padaria", "food",
-             "cozinha", "catering", "gelat", "pastelar", "lanchonete", "menu"],
+    # Dentist / physio / psychology split out of "health" into their own
+    # niches (own hero/FAQ/steps/photos, no longer just an LLM-prompt hint) —
+    # checked before "health" so they win first. "psico" alone would also
+    # match "psiquiatr", so that word is left in "health"'s own list below.
+    "dentist": ["dentist", "odont"],
+    "physio": ["fisioterap", "fisio"],
+    "psychology": ["psicolog", "psico"],
+    "health": ["clinic", "saude", "medic",
+               "massag", "massoterap", "terap", "estetic",
+               "psiquiatr", "nutricion"],
+    # Café / restaurant split out of "food" into their own niches — checked
+    # before "food" so they win first; "food" is left as the fallback for
+    # the remaining specialties (pizzaria, padaria, lanchonete, gelateria,
+    # catering).
+    "cafe": ["cafe", "cafeteria", "coffee"],
+    "restaurant": ["restaurante", "cozinha"],
+    "food": ["bar", "pizza", "padaria", "food",
+             "catering", "gelat", "pastelar", "lanchonete", "menu"],
     "ecommerce": ["loja", "shop", "venda", "e-commerce", "ecommerce", "produto",
                   "comercio", "store"],
     # Construction proper (building/renovation companies, a strong sector in
@@ -94,10 +117,7 @@ NICHE_KEYWORDS = {
 # niche's words. First match wins; label is what goes in the LLM prompt.
 SPECIALTIES: dict[str, list[tuple[list[str], str]]] = {
     "health": [
-        (["dentist", "odont"], "Dentista / Clínica Dentária"),
-        (["fisioterap", "fisio"], "Fisioterapia"),
         (["psiquiatr"], "Psiquiatria"),
-        (["psico"], "Psicologia"),
         (["nutricion"], "Nutrição"),
         (["massoterap", "massag"], "Massoterapia / Massagem Terapêutica"),
         (["esteticista", "estetic"], "Clínica de Estética"),
@@ -118,9 +138,7 @@ SPECIALTIES: dict[str, list[tuple[list[str], str]]] = {
         (["padaria", "pastelar"], "Padaria / Pastelaria"),
         (["gelat"], "Gelataria"),
         (["lanchonete", "fast food", "hamburg"], "Lanchonete / Fast-food"),
-        (["cafe", "cafeteria", "coffee"], "Café"),
         (["catering", "buffet", "marmita", "marmitex"], "Catering / Marmitas"),
-        (["restaurante", "cozinha"], "Restaurante"),
     ],
     "legal": [
         (["solicitador"], "Solicitadoria"),

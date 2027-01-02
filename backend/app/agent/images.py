@@ -18,8 +18,19 @@ _PARAMS = "?auto=format&fit=crop&w=760&h=600&q=70"
 # niche has at least 3 so the template never has to repeat a photo across its
 # hero / mid-page / CTA band image slots.
 NICHE_PHOTOS = {
-    "health": ["1588776814546-1ffcf47267a5", "1629909613654-28e377c37b09", "1606811841689-23dfddce3e95"],
+    # "health" is now the FALLBACK for specialties that aren't one of the 3
+    # split out below (psiquiatria, nutrição, estética, dermatologia,
+    # pediatria, veterinária) — plain doctor-consultation photos, no longer
+    # dentist-skewed now that dentist has its own niche/photos.
+    "health": ["1758691462863-9e1b8a863140", "1758691462858-f1286e5daf40", "1758691462954-e6fa5005474b"],
+    "dentist": ["1588776814546-1ffcf47267a5", "1629909613654-28e377c37b09", "1606811841689-23dfddce3e95"],
+    "physio": ["1544161515-4ab6ce6db874", "1600334089648-b0d9d3028eb2", "1650044252595-cacd425982ff"],
+    "psychology": ["1758273241078-8eec353836be", "1758273240631-59d44c8f5b66", "1758273241086-f3585ef8c2f8"],
+    # "food" stays the fallback for other specialties (pizzaria, padaria,
+    # lanchonete, gelateria, catering) now that cafe/restaurant are split out.
     "food": ["1511920170033-f8396924c348", "1559925393-8be0ec4767c8", "1414235077428-338989a2e8c0"],
+    "cafe": ["1741265805852-32186a6d0dd3", "1778142375628-73010ebde16a", "1554118811-1e0d58224f24"],
+    "restaurant": ["1780397453393-cfc5aac82666", "1667388969250-1c7220bf3f37", "1414235077428-338989a2e8c0"],
     "ecommerce": ["1441986300917-64674bd600d8", "1567401893414-76b7b1e5a7a5", "1472851294608-062f824d29cc", "1556740758-90de374c12ad"],
     "services": ["1497366754035-f200968a6e72", "1521737604893-d14cc237f11d", "1556742049-0cfed4f6a45d"],
     "legal": ["1521737604893-d14cc237f11d", "1497366754035-f200968a6e72", "1556742049-0cfed4f6a45d"],
@@ -43,13 +54,6 @@ _MASSAGE_THERAPY_PHOTOS = [
 ]
 SPECIALTY_PHOTOS = {
     "Massoterapia / Massagem Terapêutica": _MASSAGE_THERAPY_PHOTOS,
-    # Same pool as massage therapy above: both are hands-on manual-therapy
-    # treatment scenes, and either reads fine for "Fisioterapia" — what
-    # actually mattered was getting it OFF the "health" niche default photos,
-    # which skew dentist/clinic (reported live: a physio+massage client got a
-    # dental photo because "Fisioterapia" has no override of its own and
-    # fell through to that default).
-    "Fisioterapia": _MASSAGE_THERAPY_PHOTOS,
     "Remodelações e Renovações": [
         "1581094288338-2314dddb7ece", "1600566752355-35792bedcfea", "1504307651254-35680f356dfd",
     ],

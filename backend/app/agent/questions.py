@@ -18,8 +18,12 @@ QUESTIONS: dict[str, dict] = {
     "business_type": {
         "intro": "Para começarmos, que tipo de negócio tem?",
         "options": [
-            "Restaurante / Café",
-            "Saúde / Clínica / Fisioterapia",
+            "Restaurante",
+            "Café / Cafetaria",
+            "Psicologia",
+            "Dentista / Clínica Dentária",
+            "Fisioterapia",
+            "Saúde / Clínica (outra especialidade)",
             "Advocacia / Direito",
             "Desporto / Ginásio / Personal Trainer",
             "Barbearia / Salão de beleza",
@@ -100,7 +104,11 @@ QUESTIONS_BR: dict[str, dict] = {
         "intro": "Para começarmos, que tipo de negócio você tem?",
         "options": [
             "Restaurante / Lanchonete",
-            "Saúde / Clínica / Fisioterapia",
+            "Café / Cafeteria",
+            "Psicologia",
+            "Dentista / Clínica Odontológica",
+            "Fisioterapia",
+            "Saúde / Clínica (outra especialidade)",
             "Advocacia / Direito",
             "Esportes / Academia / Personal Trainer",
             "Barbearia / Salão de beleza",
