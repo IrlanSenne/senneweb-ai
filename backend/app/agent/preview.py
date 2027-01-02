@@ -736,15 +736,22 @@ WA_SVG = (
 
 
 # Lightweight inline WYSIWYG for the client reviewing their own preview: a
-# floating "Editar" button reveals a pencil beside every text block that is
-# actually backed by a `content` field (tagged data-sw-key="<page>.<path>"
-# at render time — see _head/_cards/last_cta above; static niche-template
-# copy like FAQ/steps/value-tiles has no backing field, so it was taken OUT
-# of the editable set rather than offering a "save" that silently does
-# nothing). "Salvar" POSTs the edited texts to /save-edits, which merges
-# them into the thread's content and rebuilds this very file — so the next
-# publish (whenever payment completes) already carries the edits. Must be
-# stripped before a page is published to WordPress (see wp.py's
+# floating "Editar" button reveals a pencil beside every text block tagged
+# data-sw-key="<path>" at render time — see _head/_cards above. Two flavors:
+# real per-client content (the client's own pages — "<page>.title" etc.,
+# written straight into content[page]) and the static niche-template
+# section headers (hero title/subtitle, and the "Porquê nós"/FAQ/"Como
+# funciona" headings — "hero.title", "whyus.title", "faq.title",
+# "steps.title", "contact.title"/".subtitle"), which have no per-client
+# field of their own and are instead saved into content["_overrides"]
+# (see main.py's _apply_content_edit) and read back by key at render time.
+# Buttons (the CTA link text) and the repeating items inside FAQ/steps/
+# why-us/value-tiles are deliberately left untagged — out of the editable
+# set rather than offering a "save" for text that isn't meant to be
+# user-editable. "Salvar" POSTs the edited texts to /save-edits, which
+# merges them into the thread's content and rebuilds this very file — so
+# the next publish (whenever payment completes) already carries the edits.
+# Must be stripped before a page is published to WordPress (see wp.py's
 # _page_content_from_file) — once the site is live, self-editing stops per
 # the support-only business rule.
 INLINE_EDITOR_TEMPLATE = """
@@ -1165,9 +1172,31 @@ def render_html(
     # agent/photos.py + POST /upload-photos), stock niche photos filling
     # whatever slots are left — see _template_photos below.
     hero_img, mid_img, cta_img = _template_photos(brief, niche, kit.get("specialty"))
-    h_title, h_sub, h_cta = hero_copy(niche, name, market)
 
-    pages = list(content.items())
+    # Inline-editor overrides for text that has no per-client `content` page
+    # behind it (hero copy, and the static niche-template section headers
+    # below) — see main.py's _apply_content_edit: any data-sw-key whose
+    # "page" prefix ("hero", "whyus", "faq", "steps", ...) isn't one of this
+    # client's actual pages falls through into content["_overrides"][key],
+    # and we read it back here, defaulting to the curated template text
+    # until the client actually edits it. `_overrides` itself is never a
+    # real page — excluded from `pages` below so nav/hero/last-CTA logic
+    # (which assumes every item is a page with title/sections/cta) never
+    # trips over it.
+    overrides = content.get("_overrides") or {}
+
+    # hero.title/subtitle are special: the curated default is itself
+    # developer-authored HTML (the title always wraps one word in
+    # <span class='hl'>, and both already carry `name` pre-escaped once via
+    # the `name` variable above) — inserted as-is, same as it always was.
+    # A saved override, by contrast, is a client's plain typed text with no
+    # HTML meaning, so (and only then) it gets escaped here.
+    h_title_d, h_sub_d, h_cta = hero_copy(niche, name, market)
+    _ht_ov, _hs_ov = overrides.get("hero.title"), overrides.get("hero.subtitle")
+    h_title = esc(_ht_ov) if _ht_ov else h_title_d
+    h_sub = esc(_hs_ov) if _hs_ov else h_sub_d
+
+    pages = [(n, p) for n, p in content.items() if n != "_overrides"]
     contact = _find(content, "contac", "contato")
     services = _find(content, "servic") or (pages[1] if len(pages) > 1 else None)
     about = _find(content, "sobre", "quem", "hist")
@@ -1176,7 +1205,9 @@ def render_html(
     # nav
     nav_links = "".join(f'<a href="#{_slug(n)}">{esc(n)}</a>' for n, _ in pages)
     last_cta = esc(pages[-1][1]["cta"])
-    last_cta_key = f' data-sw-key="{esc(pages[-1][0])}.cta"'
+    # No data-sw-key on the CTA text: it renders as the nav/CTA-band
+    # *buttons* below, and buttons must stay out of the inline editor even
+    # though this field is itself content-backed.
 
     def _head(eyebrow_text, title, sub="", key_prefix=""):
         t_key = f' data-sw-key="{esc(key_prefix)}.title"' if key_prefix else ""
@@ -1205,7 +1236,8 @@ def render_html(
     # why-us feature list (niche-generic, true, no invented facts) — paired
     # with the template's 2nd photo in the same image-beside-text layout as
     # the hero and CTA band, replacing what used to be a separate gallery.
-    why_title, why_items = (WHY_US_BR if is_br else WHY_US).get(niche, (WHY_US_BR if is_br else WHY_US)["generic"])
+    why_title_d, why_items = (WHY_US_BR if is_br else WHY_US).get(niche, (WHY_US_BR if is_br else WHY_US)["generic"])
+    why_title = esc(overrides.get("whyus.title") or why_title_d)
     why_feat = "".join(
         f'<div class="item"><div class="ic">{_icon(ic, 22)}</div>'
         f'<div><h3>{t}</h3><p>{d}</p></div></div>'
@@ -1215,7 +1247,7 @@ def render_html(
         f'<section class="block"><div class="wrap imgtext">'
         f'<div class="imgtext-art"><img src="{mid_img}" alt="{esc(brief["business_type"])}" loading="lazy"></div>'
         f'<div class="imgtext-text">'
-        f'{_head("Por que nós" if is_br else "Porquê nós", why_title)}'
+        f'{_head("Por que nós" if is_br else "Porquê nós", why_title, key_prefix="whyus")}'
         f'<div class="feat feat-col">{why_feat}</div>'
         f'</div></div></section>'
     )
@@ -1233,26 +1265,28 @@ def render_html(
         )
 
     # FAQ (niche-generic, no invented facts — see FAQS/FAQS_BR above)
-    faq_title, faq_items = (FAQS_BR if is_br else FAQS).get(niche, (FAQS_BR if is_br else FAQS)["generic"])
+    faq_title_d, faq_items = (FAQS_BR if is_br else FAQS).get(niche, (FAQS_BR if is_br else FAQS)["generic"])
+    faq_title = esc(overrides.get("faq.title") or faq_title_d)
     faq_html = "".join(
         f'<details><summary>{esc(q)}</summary><div class="ans">{esc(a)}</div></details>'
         for q, a in faq_items
     )
     faq_sec = (
         f'<section class="block"><div class="wrap">'
-        f'{_head("Dúvidas", faq_title)}<div class="faq">{faq_html}</div></div></section>'
+        f'{_head("Dúvidas", faq_title, key_prefix="faq")}<div class="faq">{faq_html}</div></div></section>'
     )
 
     # process steps (niche-generic)
     steps_src = STEPS_BR if is_br else STEPS
-    steps_title, steps_list = steps_src.get(niche, steps_src["generic"])
+    steps_title_d, steps_list = steps_src.get(niche, steps_src["generic"])
+    steps_title = esc(overrides.get("steps.title") or steps_title_d)
     steps_html = "".join(
         f'<div class="step"><div class="n">{i + 1}</div><h3>{t}</h3><p>{d}</p></div>'
         for i, (t, d) in enumerate(steps_list)
     )
     steps_sec = (
         f'<section class="block soft"><div class="wrap">'
-        f'{_head("Como funciona", steps_title)}<div class="steps">{steps_html}</div></div></section>'
+        f'{_head("Como funciona", steps_title, key_prefix="steps")}<div class="steps">{steps_html}</div></div></section>'
     )
 
     # hero trust chips = the client's real services (true, on-topic) — not our
@@ -1265,14 +1299,21 @@ def render_html(
         if chips else ""
     )
 
-    # contact
+    # contact — same content-backed title/subtitle as services/about when the
+    # client actually has a contact page, so it gets the same editable
+    # data-sw-key treatment via _head(); otherwise the hardcoded fallback
+    # strings go through the "contact" override namespace like hero/faq/etc.
     if contact:
         cn, cp = contact
-        c_title, c_sub = esc(cp["title"]), esc(cp["subtitle"])
-    elif is_br:
-        cn, c_title, c_sub = "Contato", "Fale conosco", "Estamos aqui pra ajudar."
+        c_title, c_sub = cp["title"], cp.get("subtitle", "")
+        contact_key_prefix = cn
     else:
-        cn, c_title, c_sub = "Contacto", "Fale connosco", "Estamos aqui para ajudar."
+        cn = "Contato" if is_br else "Contacto"
+        c_title = overrides.get("contact.title") or ("Fale conosco" if is_br else "Fale connosco")
+        c_sub = overrides.get("contact.subtitle") or (
+            "Estamos aqui pra ajudar." if is_br else "Estamos aqui para ajudar."
+        )
+        contact_key_prefix = "contact"
     # Contact actions only (no form) — WhatsApp / call / email, whichever exist.
     actions = ""
     if wants_wa and phone_digits:
@@ -1287,7 +1328,7 @@ def render_html(
         actions += f'<a class="cbtn ghost" href="mailto:{esc(email)}">{_icon("mail", 20)} Email</a>'
     contact_block = (
         f'<section id="{_slug(cn)}" class="block soft"><div class="wrap">'
-        f'<div class="head"><span class="eyebrow">{esc(cn)}</span><h2>{c_title}</h2><p>{c_sub}</p></div>'
+        f'{_head(cn, esc(c_title), c_sub, key_prefix=contact_key_prefix)}'
         f'<div class="contact-actions">{actions}</div>'
         f'</div></section>'
     )
@@ -1390,14 +1431,14 @@ def render_html(
 <body>
 <header><div class="wrap nav">
   <div class="brand"><span class="mark">{logo_mark}</span>{name}</div>
-  <nav class="nav-links">{nav_links}<a href="#{_slug(pages[-1][0])}" class="btn btn-primary" style="color:var(--accent-ink)"{last_cta_key}>{last_cta}</a></nav>
+  <nav class="nav-links">{nav_links}<a href="#{_slug(pages[-1][0])}" class="btn btn-primary" style="color:var(--accent-ink)">{last_cta}</a></nav>
 </div></header>
 
 <section class="hero" id="{_slug(pages[0][0])}"><div class="wrap hero-grid">
   <div class="hero-text">
     <span class="eyebrow">{esc(brief["business_type"])}</span>
-    <h1>{h_title}</h1>
-    <p class="lead">{h_sub}</p>
+    <h1 data-sw-key="hero.title">{h_title}</h1>
+    <p class="lead" data-sw-key="hero.subtitle">{h_sub}</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#{_slug(pages[-1][0])}">{esc(h_cta)}</a>
       <a class="btn btn-ghost" href="#{services_anchor}">{saber_mais}</a>
@@ -1420,7 +1461,7 @@ def render_html(
   <div class="cta-text">
     <h2>{cta_title}</h2>
     <p>{cta_para}</p>
-    <a class="btn" href="#{_slug(pages[-1][0])}"{last_cta_key}>{last_cta}</a>
+    <a class="btn" href="#{_slug(pages[-1][0])}">{last_cta}</a>
   </div>
 </div></section>
 

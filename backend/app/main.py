@@ -378,25 +378,38 @@ async def upload_photos(thread_id: str = Form(...), files: list[UploadFile] = Fi
 
 
 def _apply_content_edit(content: dict, key: str, value: str) -> None:
-    """Merge one data-sw-key -> text pair into `content` (mutates it) —
-    keys are exactly "<page>.title" / "<page>.subtitle" / "<page>.cta" /
-    "<page>.sections.<i>.heading" / "<page>.sections.<i>.body", as tagged in
-    agent/preview.py's render_html. Silently ignored if the page/index no
-    longer exists (content was regenerated since the editor page loaded)."""
+    """Merge one data-sw-key -> text pair into `content` (mutates it).
+
+    Two key shapes, both tagged in agent/preview.py's render_html:
+    - "<page>.title" / "<page>.subtitle" / "<page>.cta" /
+      "<page>.sections.<i>.heading" / "<page>.sections.<i>.body", where
+      <page> is one of the client's own generated pages (Serviços, Sobre,
+      Contacto, ...) — written straight into that page's dict, as before.
+    - Anything else ("hero.title", "hero.subtitle", "whyus.title",
+      "faq.title", "steps.title", "contact.title", "contact.subtitle") backs
+      a *static* niche-template section that has no real per-client field —
+      stored verbatim in content["_overrides"][key] instead, which preview.py
+      reads straight back (`overrides.get(key)`) in place of the curated
+      default. "_overrides" is never a real page — preview.py excludes it from the
+      pages it walks for nav/hero/last-CTA, so it can't be confused for one.
+    Either way, a stale/unknown key (content regenerated since the editor
+    page loaded) is harmless: the page-shaped branch silently no-ops, same
+    as always."""
     page, _, rest = key.partition(".")
     page_content = content.get(page)
-    if not page_content:
-        return
-    if rest in ("title", "subtitle", "cta"):
-        page_content[rest] = value
-        return
-    parts = rest.split(".")
-    if len(parts) == 3 and parts[0] == "sections" and parts[2] in ("heading", "body"):
-        try:
-            idx = int(parts[1])
-            page_content["sections"][idx][parts[2]] = value
-        except (ValueError, IndexError):
-            pass
+    if page_content:
+        if rest in ("title", "subtitle", "cta"):
+            page_content[rest] = value
+            return
+        parts = rest.split(".")
+        if len(parts) == 3 and parts[0] == "sections" and parts[2] in ("heading", "body"):
+            try:
+                idx = int(parts[1])
+                page_content["sections"][idx][parts[2]] = value
+            except (ValueError, IndexError):
+                pass
+            return
+    content.setdefault("_overrides", {})[key] = value
 
 
 @app.post("/save-edits", response_model=SaveEditsOut)
