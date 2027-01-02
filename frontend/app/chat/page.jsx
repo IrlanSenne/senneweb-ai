@@ -295,6 +295,22 @@ export default function ChatPage() {
       } else {
         track("payment_cancelled", { market: storedMarket });
         setPaymentCancelled(true);
+        // The "Aprovar e publicar" button only opens the confirmation popup
+        // when `summary` is set (see its render below) — but `summary` lives
+        // in React state, which this full-page redirect back from Stripe
+        // just wiped, and localStorage never stashed it (only
+        // thread_id/preview_url/market). Without this, the button looked
+        // like it did nothing: it set showCheckoutConfirm, but the popup's
+        // own `summary &&` guard kept it from ever rendering. Refetch it so
+        // trying again actually works.
+        if (tid) {
+          fetch(`${API}/checkout-summary?thread_id=${encodeURIComponent(tid)}`)
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+              if (data) setSummary(data);
+            })
+            .catch(() => {});
+        }
       }
       return;
     }

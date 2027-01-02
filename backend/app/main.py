@@ -212,6 +212,66 @@ def health():
     return {"status": "ok", "db": db_status}
 
 
+def _build_summary(state: dict) -> BriefSummary | None:
+    """The confirmation-popup summary for a thread that already has a ready
+    preview, or None otherwise. Pulled out of /chat so /checkout-summary can
+    recompute the exact same thing on demand — needed when the frontend
+    resumes a "done" conversation without a fresh /chat turn (e.g. coming
+    back from a cancelled Stripe Checkout, where summary was never part of
+    what got stashed in localStorage before the redirect)."""
+    preview_path = state.get("preview_path")
+    if not preview_path:
+        return None
+    brief = state.get("brief") or {}
+    domain = brief.get("domain") or None
+    is_br = state.get("market") == "br"
+    if is_br:
+        # BR is site-only for now — no reliable BRL domain price yet (see payments.py).
+        site_cents = PAY.br_setup_total_cents()
+        return BriefSummary(
+            name=brief.get("name") or "",
+            business_type=brief.get("business_type") or "",
+            domain=domain,
+            domain_price=None,
+            site_price=PAY.format_brl_cents(site_cents),
+            total_price=PAY.format_brl_cents(site_cents),
+            monthly_price=PAY.format_brl_cents(PAY.br_hosting_monthly_cents()) + "/mês",
+            colors=brief.get("colors") or [],
+            pages=brief.get("pages") or [],
+        )
+    site_cents = PAY.pt_setup_total_cents()
+    domain_cents = H.domain_annual_price_cents(domain.split(".", 1)[1]) if domain else None
+    return BriefSummary(
+        name=brief.get("name") or "",
+        business_type=brief.get("business_type") or "",
+        domain=domain,
+        domain_price=H.domain_annual_price_text(domain) if domain else None,
+        site_price=PAY.format_eur_cents(site_cents),
+        total_price=PAY.format_eur_cents(site_cents + (domain_cents or 0)),
+        monthly_price=PAY.format_eur_cents(PAY.pt_hosting_monthly_cents()) + "/mês",
+        colors=brief.get("colors") or [],
+        pages=brief.get("pages") or [],
+    )
+
+
+@app.get("/checkout-summary", response_model=BriefSummary)
+def checkout_summary(thread_id: str):
+    """Same BriefSummary /chat sends once done=True, fetchable on its own —
+    for the frontend to re-show the pre-checkout confirmation popup after
+    returning from a cancelled Stripe Checkout, where that full-page
+    redirect threw away React state (summary included) and localStorage
+    only ever stashed thread_id/preview_url/market, not the summary
+    itself. See ChatOut.summary's own docstring for what this mirrors."""
+    config = {"configurable": {"thread_id": thread_id}}
+    state = graph.get_state(config).values
+    if not state:
+        raise HTTPException(404, "Conversa não encontrada.")
+    summary = _build_summary(state)
+    if not summary:
+        raise HTTPException(400, "Esta conversa ainda não tem uma pré-visualização pronta.")
+    return summary
+
+
 @app.post("/chat", response_model=ChatOut)
 def chat(body: ChatIn):
     """Advance the interview by one turn and return the agent's reply.
@@ -240,39 +300,7 @@ def chat(body: ChatIn):
     # WordPress server fetches /previews/{stem}.html from this backend and
     # serves it back under senneweb.online so the link looks like our own site.
     preview_url = f"https://senneweb.online/preview-{Path(preview_path).stem}" if preview_path else None
-    brief = state.get("brief") or {}
-    domain = brief.get("domain") or None
-    summary = None
-    if preview_path:
-        is_br = state.get("market") == "br"
-        if is_br:
-            # BR is site-only for now — no reliable BRL domain price yet (see payments.py).
-            site_cents = PAY.br_setup_total_cents()
-            summary = BriefSummary(
-                name=brief.get("name") or "",
-                business_type=brief.get("business_type") or "",
-                domain=domain,
-                domain_price=None,
-                site_price=PAY.format_brl_cents(site_cents),
-                total_price=PAY.format_brl_cents(site_cents),
-                monthly_price=PAY.format_brl_cents(PAY.br_hosting_monthly_cents()) + "/mês",
-                colors=brief.get("colors") or [],
-                pages=brief.get("pages") or [],
-            )
-        else:
-            site_cents = PAY.pt_setup_total_cents()
-            domain_cents = H.domain_annual_price_cents(domain.split(".", 1)[1]) if domain else None
-            summary = BriefSummary(
-                name=brief.get("name") or "",
-                business_type=brief.get("business_type") or "",
-                domain=domain,
-                domain_price=H.domain_annual_price_text(domain) if domain else None,
-                site_price=PAY.format_eur_cents(site_cents),
-                total_price=PAY.format_eur_cents(site_cents + (domain_cents or 0)),
-                monthly_price=PAY.format_eur_cents(PAY.pt_hosting_monthly_cents()) + "/mês",
-                colors=brief.get("colors") or [],
-                pages=brief.get("pages") or [],
-            )
+    summary = _build_summary(state)
 
     return ChatOut(
         thread_id=thread_id,
