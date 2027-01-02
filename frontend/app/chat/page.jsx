@@ -303,14 +303,7 @@ export default function ChatPage() {
         // like it did nothing: it set showCheckoutConfirm, but the popup's
         // own `summary &&` guard kept it from ever rendering. Refetch it so
         // trying again actually works.
-        if (tid) {
-          fetch(`${API}/checkout-summary?thread_id=${encodeURIComponent(tid)}`)
-            .then((res) => (res.ok ? res.json() : null))
-            .then((data) => {
-              if (data) setSummary(data);
-            })
-            .catch(() => {});
-        }
+        refetchSummary(tid);
       }
       return;
     }
@@ -320,6 +313,40 @@ export default function ChatPage() {
       setMarket(m);
       sendTurn("");
     });
+  }, []);
+
+  function refetchSummary(tid) {
+    if (!tid) return;
+    fetch(`${API}/checkout-summary?thread_id=${encodeURIComponent(tid)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setSummary(data);
+      })
+      .catch(() => {});
+  }
+
+  // Going to Stripe Checkout is a full-page navigation (`window.location.href`
+  // in confirmCheckout below) — coming back via Stripe's OWN "<- Voltar"
+  // link is a fresh load of our success_url (?paid=0/1, handled above). But
+  // coming back via the BROWSER's own Back button instead often restores
+  // the page from bfcache: the exact React state frozen the instant before
+  // the redirect (publishing=true, button stuck on "A preparar o teu
+  // pagamento...", disabled) with no re-run of the mount effect above and
+  // no ?paid= in the URL, so none of that logic fires. `pageshow` with
+  // `event.persisted` is the one reliable signal a bfcache restore
+  // happened — reset to the same place a cancelled Stripe redirect lands
+  // on, and refetch `summary` too, since this frozen snapshot may equally
+  // be missing it.
+  useEffect(() => {
+    function onPageShow(e) {
+      if (!e.persisted) return;
+      setPublishing(false);
+      setShowCheckoutConfirm(false);
+      setConfirmingPayment(false);
+      refetchSummary(threadRef.current);
+    }
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
   // The webhook that actually publishes runs async on Stripe's side, so the
