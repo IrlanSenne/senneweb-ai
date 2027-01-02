@@ -12,20 +12,26 @@ mainland PT rate) — the client is charged exactly 59,90€, never 59,90€ on
 top of which IVA gets added. See frontend/app/chat/page.jsx's pricing copy
 for the source number.
 
-Everything — site fee, the chosen domain's 1st-year registration (PT only,
-see create_setup_checkout), AND the recurring monthly hosting fee — is now
-ONE Checkout Session in mode="subscription": the one-time items (site +
-domain) are charged on its first invoice IMMEDIATELY, while the recurring
-hosting price has a 30-day trial (subscription_data.trial_period_days=30)
-so its first actual charge only happens a month from today — confirmed via
-a direct Subscription-API test: with a 30-day trial, one-time add-on items
+Everything — site fee, the chosen domain's 1st-year registration (both
+markets now — create_setup_checkout for PT/EUR, create_setup_checkout_br
+for BR/BRL), AND the recurring monthly hosting fee — is one Checkout
+Session in mode="subscription": the one-time items (site + domain) are
+charged on its first invoice IMMEDIATELY, while the recurring hosting
+price has a 30-day trial (subscription_data.trial_period_days=30) so its
+first actual charge only happens a month from today — confirmed via a
+direct Subscription-API test: with a 30-day trial, one-time add-on items
 still invoice (and get paid) right away, only the recurring line shows as
 "Free trial" on that first invoice. No separate checkout, no manual monthly
 charge either way. The domain itself is only actually REGISTERED via
 Hostinger's API after Stripe confirms the first payment (see main.py's
 /webhooks/stripe, and hostinger.py's purchase_domain) — and even then only
 for real once HOSTINGER_DRY_RUN=false, a deliberate manual switch
-(Hostinger has no sandbox; real money).
+(Hostinger has no sandbox; real money). Hostinger's catalog only prices
+domains in EUR — the BR checkout's domain line item is that EUR price
+converted to BRL with a live rate + 15% safety margin (see hostinger.py's
+domain_annual_price_cents_brl), decided with the user 2027-01-02; the
+actual Hostinger purchase afterwards is still billed in EUR regardless of
+market, unaffected by this.
 """
 import stripe
 
@@ -144,49 +150,64 @@ def create_setup_checkout(
 
 def create_setup_checkout_br(
     thread_id: str, business_name: str, success_url: str, cancel_url: str,
+    domain: str | None = None, domain_price_cents_brl: int | None = None,
 ) -> str:
     """Create ONE Checkout Session (mode="subscription") for the BR market:
-    the R$149,00 site-build fee charged once on the first invoice, plus the
-    R$14,90/mês recurring hosting fee starting right away. Stripe processes
-    BRL directly, no Pagar.me needed. The domain is NOT bundled here yet:
-    Hostinger's catalog only returns EUR prices, and converting to BRL
-    without a reliable live rate would risk over/under-charging, so BR stays
-    site+hosting-only until that's solved properly."""
+    the R$149,00 site-build fee + the chosen domain's first-year
+    registration (one-time, on the first invoice, same shape as PT's
+    create_setup_checkout) AND the R$14,90/mês recurring hosting fee
+    starting right away. Stripe processes BRL directly, no Pagar.me needed.
+
+    The domain amount is caller-computed BRL cents (see
+    hostinger.domain_annual_price_cents_brl: Hostinger's catalog only has
+    EUR prices, converted here with a live rate + safety margin) — this
+    function only charges whatever it's given, same as PT's."""
     if not settings.active_stripe_secret_key:
         raise RuntimeError("Stripe não configurado: falta STRIPE_SECRET_KEY no .env.")
 
+    line_items = [{
+        "price_data": {
+            "currency": "brl",
+            "unit_amount": br_setup_total_cents(),
+            "product_data": {
+                "name": f"Criação do site — {business_name}",
+                "description": "Taxa única de criação do site.",
+            },
+        },
+        "quantity": 1,
+    }]
+    if domain and domain_price_cents_brl is not None:
+        line_items.append({
+            "price_data": {
+                "currency": "brl",
+                "unit_amount": domain_price_cents_brl,
+                "product_data": {
+                    "name": f"Domínio — {domain}",
+                    "description": "Registro do domínio por 1 ano (estimado).",
+                },
+            },
+            "quantity": 1,
+        })
+    line_items.append({
+        "price_data": {
+            "currency": "brl",
+            "unit_amount": br_hosting_monthly_cents(),
+            "recurring": {"interval": "month"},
+            "product_data": {
+                "name": "Hospedagem e manutenção mensal",
+                "description": f"1ª cobrança daqui a {HOSTING_TRIAL_DAYS} dias, depois todo mês.",
+            },
+        },
+        "quantity": 1,
+    })
     session = stripe.checkout.Session.create(
         mode="subscription",
-        line_items=[
-            {
-                "price_data": {
-                    "currency": "brl",
-                    "unit_amount": br_setup_total_cents(),
-                    "product_data": {
-                        "name": f"Criação do site — {business_name}",
-                        "description": "Taxa única de criação do site.",
-                    },
-                },
-                "quantity": 1,
-            },
-            {
-                "price_data": {
-                    "currency": "brl",
-                    "unit_amount": br_hosting_monthly_cents(),
-                    "recurring": {"interval": "month"},
-                    "product_data": {
-                        "name": "Hospedagem e manutenção mensal",
-                        "description": f"1ª cobrança daqui a {HOSTING_TRIAL_DAYS} dias, depois todo mês.",
-                    },
-                },
-                "quantity": 1,
-            },
-        ],
+        line_items=line_items,
         subscription_data={"trial_period_days": HOSTING_TRIAL_DAYS},
         success_url=success_url,
         cancel_url=cancel_url,
         client_reference_id=thread_id,
-        metadata={"thread_id": thread_id},
+        metadata={"thread_id": thread_id, "domain": domain or ""},
         tax_id_collection={"enabled": True, "required": "if_supported"},
     )
     return session.url

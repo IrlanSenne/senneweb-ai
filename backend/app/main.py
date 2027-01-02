@@ -25,9 +25,10 @@ Routes:
                               doubles as the post-preview "Fotos" edit: if a
                               preview already exists, it rebuilds it right
                               away instead of waiting for a /chat turn.
-  POST /create-checkout     — starts a Stripe Checkout (PT/EU only so far)
-                              for the one-time site-build fee; returns the
-                              hosted checkout_url to redirect the client to.
+  POST /create-checkout     — starts a Stripe Checkout (PT/EUR and BR/BRL,
+                              both bundling the chosen domain) for the
+                              one-time site-build fee; returns the hosted
+                              checkout_url to redirect the client to.
   POST /webhooks/stripe     — Stripe's own callback once a Checkout Session
                               completes; this is what actually calls /publish
                               internally (never the frontend's redirect).
@@ -226,15 +227,17 @@ def _build_summary(state: dict) -> BriefSummary | None:
     domain = brief.get("domain") or None
     is_br = state.get("market") == "br"
     if is_br:
-        # BR is site-only for now — no reliable BRL domain price yet (see payments.py).
+        # Domain bundled same as PT now — BRL price is the EUR catalog price
+        # converted live + a safety margin (hostinger.domain_annual_price_cents_brl).
         site_cents = PAY.br_setup_total_cents()
+        domain_cents = H.domain_annual_price_cents_brl(domain.split(".", 1)[1]) if domain else None
         return BriefSummary(
             name=brief.get("name") or "",
             business_type=brief.get("business_type") or "",
             domain=domain,
-            domain_price=None,
+            domain_price=H.domain_annual_price_text_brl(domain) if domain else None,
             site_price=PAY.format_brl_cents(site_cents),
-            total_price=PAY.format_brl_cents(site_cents),
+            total_price=PAY.format_brl_cents(site_cents + (domain_cents or 0)),
             monthly_price=PAY.format_brl_cents(PAY.br_hosting_monthly_cents()) + "/mês",
             colors=brief.get("colors") or [],
             pages=brief.get("pages") or [],
@@ -510,11 +513,13 @@ def checkout_status(thread_id: str):
 
 @app.post("/create-checkout", response_model=CheckoutOut)
 def create_checkout(body: CheckoutIn):
-    """Start a Stripe Checkout for the one-time site-build fee — PT bundles
-    the chosen domain's 1st-year registration in (see payments.py); BR is
-    site-only for now (no reliable BRL domain price yet). The client pays
-    here BEFORE the real /publish happens; a successful payment is what
-    actually triggers publishing, via the /webhooks/stripe handler below."""
+    """Start a Stripe Checkout for the one-time site-build fee — both
+    markets now bundle the chosen domain's 1st-year registration in (see
+    payments.py; BR's is the EUR catalog price converted to BRL with a
+    live rate + margin, hostinger.domain_annual_price_cents_brl). The
+    client pays here BEFORE the real /publish happens; a successful
+    payment is what actually triggers publishing, via the
+    /webhooks/stripe handler below."""
     try:
         config = {"configurable": {"thread_id": body.thread_id}}
         snapshot = graph.get_state(config).values
@@ -524,13 +529,15 @@ def create_checkout(body: CheckoutIn):
 
         success_url = f"{FRONTEND_PUBLIC_URL}/chat?paid=1"
         cancel_url = f"{FRONTEND_PUBLIC_URL}/chat?paid=0"
+        domain = brief.get("domain") or None
         if snapshot.get("market") == "br":
             checkout_url = PAY.create_setup_checkout_br(
                 thread_id=body.thread_id, business_name=brief["name"],
                 success_url=success_url, cancel_url=cancel_url,
+                domain=domain,
+                domain_price_cents_brl=H.domain_annual_price_cents_brl(domain.split(".", 1)[1]) if domain else None,
             )
         else:
-            domain = brief.get("domain") or None
             checkout_url = PAY.create_setup_checkout(
                 thread_id=body.thread_id,
                 business_name=brief["name"],
@@ -591,16 +598,19 @@ async def stripe_webhook(request: Request):
     # serve_client_domain below. Independent of the WordPress proxy above.
     graph.update_state(config, {"published_url": url, "stripe_subscription_id": session.get("subscription")})
 
-    # Domain was charged together with the site (PT only, see payments.py —
-    # BR's checkout doesn't bill for it yet) — buy it for real now that
-    # payment is confirmed, then host the site for real too: attach the
-    # domain as an addon website on our own Hostinger hosting plan and
-    # upload this same static page as its index.html (see hostinger.py).
-    # Wrapped so a Hostinger hiccup never undoes the publish the client
-    # already paid for; still DRY_RUN-gated (no sandbox there, real money)
-    # until that's deliberately switched off.
+    # Domain was charged together with the site (both markets now, see
+    # payments.py) — buy it for real now that payment is confirmed, then
+    # host the site for real too: attach the domain as an addon website on
+    # our own Hostinger hosting plan and upload this same static page as
+    # its index.html (see hostinger.py). Wrapped so a Hostinger hiccup
+    # never undoes the publish the client already paid for; still
+    # DRY_RUN-gated (no sandbox there, real money) until that's
+    # deliberately switched off. If Hostinger's catalog has no item for a
+    # given TLD (e.g. some BR ccTLD it doesn't sell), domain_item_id comes
+    # back None and this silently skips the purchase, same as always —
+    # the client still got the site published either way.
     domain = brief.get("domain") or None
-    if domain and snapshot.get("market") != "br":
+    if domain:
         try:
             tld = domain.split(".", 1)[1]
             item_id = H.domain_item_id(tld)

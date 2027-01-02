@@ -100,6 +100,60 @@ def domain_annual_price_text(domain: str) -> str | None:
     return f"{cents / 100:.2f}".replace(".", ",") + "€/ano (estimado, IVA incluído)"
 
 
+# BR checkout bundles the domain too (decided 2027-01-02, to match PT's flow
+# exactly) — but Hostinger's catalog only has EUR prices, and the actual
+# Hostinger purchase always stays in EUR regardless of what the Stripe
+# customer paid in. Only what the BR client is CHARGED needs converting:
+# live EUR->BRL rate (free, no API key) + a safety margin, so a rate move
+# between checkout and the real purchase a bit later never leaves us
+# out of pocket. Decided with the user: margin 15%.
+_FX_URL = "https://open.er-api.com/v6/latest/EUR"
+_FX_CACHE_TTL = 3600  # seconds — an hourly-fresh rate is plenty for this
+_fx_cache: dict[str, tuple] = {}  # {"EURBRL": (rate, fetched_at_monotonic)}
+DOMAIN_BRL_MARGIN = 0.15
+
+
+def _eur_to_brl_rate() -> float | None:
+    """Live EUR->BRL mid-market rate, cached for an hour. None on any
+    failure (network, bad response, rate missing) — every caller here
+    treats that as "can't price the domain in BRL right now", never raises."""
+    cached = _fx_cache.get("EURBRL")
+    if cached and time.monotonic() - cached[1] < _FX_CACHE_TTL:
+        return cached[0]
+    try:
+        r = requests.get(_FX_URL, timeout=10)
+        r.raise_for_status()
+        rate = float(r.json()["rates"]["BRL"])
+    except Exception:  # noqa: BLE001 — fall back to a stale cached rate if we have one
+        return cached[0] if cached else None
+    _fx_cache["EURBRL"] = (rate, time.monotonic())
+    return rate
+
+
+def domain_annual_price_cents_brl(tld: str) -> int | None:
+    """`domain_annual_price_cents`'s EUR price converted to BRL cents, with
+    the safety margin above — for the BR Stripe checkout's domain line item.
+    None if either the catalog price or the live FX rate is unavailable."""
+    eur_cents = domain_annual_price_cents(tld)
+    rate = _eur_to_brl_rate()
+    if eur_cents is None or rate is None:
+        return None
+    return round(eur_cents * rate * (1 + DOMAIN_BRL_MARGIN))
+
+
+def domain_annual_price_text_brl(domain: str) -> str | None:
+    """"R$X,XX/ano (estimado)" for `domain` ("name.tld") — mirrors
+    domain_annual_price_text, BRL side. None if unpriceable right now."""
+    tld = domain.split(".", 1)[1] if "." in domain else ""
+    try:
+        cents = domain_annual_price_cents_brl(tld)
+    except Exception:  # noqa: BLE001 — price is a nice-to-have, never blocks anything
+        return None
+    if cents is None:
+        return None
+    return "R$" + f"{cents / 100:.2f}".replace(".", ",") + "/ano (estimado)"
+
+
 def suggest_from_description(description: str, limit: int = 5) -> dict:
     """Suggest domain names from a free-text business description (e.g. the brief's
     business_type + name) — handy when the client's own name is already taken."""

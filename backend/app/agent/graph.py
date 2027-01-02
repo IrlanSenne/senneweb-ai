@@ -193,11 +193,13 @@ def _domain_name_variations(name: str) -> list[str]:
     return [f"{name}oficial", f"{name}site", f"meu{name}", f"{name}pt", f"{name}web"]
 
 
-def _priced_label(domain: str) -> str:
+def _priced_label(domain: str, market: str = "pt") -> str:
     """`domain` ("name.tld") with its live annual price appended, when the
     Hostinger catalog has one — purely informational, no purchase happens
-    here (see payments/hostinger docstrings)."""
-    price = H.domain_annual_price_text(domain)
+    here (see payments/hostinger docstrings). BR shows the BRL-converted
+    price (hostinger.domain_annual_price_text_brl) — the BR checkout now
+    bundles the domain too, same as PT."""
+    price = H.domain_annual_price_text_brl(domain) if market == "br" else H.domain_annual_price_text(domain)
     return f"{domain} — {price}" if price else domain
 
 
@@ -271,7 +273,7 @@ def _check_domain(
             if market != "br"
             else "O domínio está disponível! ✅ Escolhe para continuar, ou escreva outro nome."
         )
-        return note, False, candidates, [_priced_label(d) for d in candidates]
+        return note, False, candidates, [_priced_label(d, market) for d in candidates]
 
     # Taken everywhere tried — look for real, available alternatives: first
     # the same name in the other allowed TLD, then small name variations
@@ -302,7 +304,7 @@ def _check_domain(
             if market != "br"
             else "Mas encontrei essas alternativas livres — escolhe uma, ou escreva outro nome."
         )
-        return f"{taken_msg} {tail}", False, candidates, [_priced_label(d) for d in candidates]
+        return f"{taken_msg} {tail}", False, candidates, [_priced_label(d, market) for d in candidates]
 
     retry_hint = (
         "Tenta outro nome — precisamos de um domínio para continuar."
