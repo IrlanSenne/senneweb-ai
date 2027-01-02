@@ -414,9 +414,11 @@ def _apply_content_edit(content: dict, key: str, value: str) -> None:
       <page> is one of the client's own generated pages (Serviços, Sobre,
       Contacto, ...) — written straight into that page's dict, as before.
     - Anything else ("hero.title", "hero.subtitle", "whyus.title",
-      "faq.title", "steps.title", "contact.title", "contact.subtitle") backs
-      a *static* niche-template section that has no real per-client field —
-      stored verbatim in content["_overrides"][key] instead, which preview.py
+      "faq.title", "steps.title", "contact.title", "contact.subtitle", or one
+      of their repeating items — "whyus.items.<i>.title/body",
+      "faq.items.<i>.q/a", "steps.items.<i>.title/body") backs a *static*
+      niche-template section that has no real per-client field — stored
+      verbatim in content["_overrides"][key] instead, which preview.py
       reads straight back (`overrides.get(key)`) in place of the curated
       default. "_overrides" is never a real page — preview.py excludes it from the
       pages it walks for nav/hero/last-CTA, so it can't be confused for one.

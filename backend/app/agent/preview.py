@@ -656,6 +656,31 @@ def hero_copy(niche: str, name: str, market: str = "pt") -> tuple[str, str, str]
     return title.format(name=name), sub.format(name=name), cta
 
 
+# hero.title is the one inline-editor field allowed to keep the default
+# template's own <span class="hl">word</span> highlight — the frontend
+# captures it as innerHTML (not textContent, which would throw the tag
+# away; see INLINE_EDITOR_TEMPLATE's collectEdits), so a saved edit arrives
+# as real markup, never trusted as-is. Only this one exact shape is
+# accepted; anything else collapses to plain escaped text (no highlight,
+# same as if the client had deleted the span themselves while editing).
+_HL_SPAN_RE = re.compile(r'^(.*?)<span class=[\'"]hl[\'"]>(.*?)</span>(.*)$', re.DOTALL)
+
+
+def _hero_title_html(raw: str) -> str:
+    # `raw` is a live DOM's innerHTML — the browser already HTML-escapes its
+    # ordinary text nodes, so stripping any *other* tag (a paste, a
+    # browser-inserted <br>/<div> on Enter...) is enough; re-escaping these
+    # already-escaped text pieces would double-escape "&amp;" into
+    # "&amp;amp;". Only the one <span> the regex matches, if any, is ever
+    # rendered as a real tag.
+    strip = lambda s: re.sub(r"<[^>]*>", "", s)
+    m = _HL_SPAN_RE.match(raw)
+    if not m:
+        return strip(raw)
+    before, word, after = m.groups()
+    return f"{strip(before)}<span class='hl'>{strip(word)}</span>{strip(after)}"
+
+
 def _template_photos(brief: dict, niche: str, specialty: str | None) -> list[str]:
     """Exactly 3 photo URLs, for the hero / "why us" / CTA band slots — the
     client's own uploaded photos first (agent/photos.py + POST
@@ -739,16 +764,20 @@ WA_SVG = (
 # floating "Editar" button reveals a pencil beside every text block tagged
 # data-sw-key="<path>" at render time — see _head/_cards above. Two flavors:
 # real per-client content (the client's own pages — "<page>.title" etc.,
-# written straight into content[page]) and the static niche-template
-# section headers (hero title/subtitle, and the "Porquê nós"/FAQ/"Como
-# funciona" headings — "hero.title", "whyus.title", "faq.title",
-# "steps.title", "contact.title"/".subtitle"), which have no per-client
-# field of their own and are instead saved into content["_overrides"]
-# (see main.py's _apply_content_edit) and read back by key at render time.
-# Buttons (the CTA link text) and the repeating items inside FAQ/steps/
-# why-us/value-tiles are deliberately left untagged — out of the editable
-# set rather than offering a "save" for text that isn't meant to be
-# user-editable. "Salvar" POSTs the edited texts to /save-edits, which
+# written straight into content[page]) and the static niche-template text
+# (hero title/subtitle; the "Porquê nós"/FAQ/"Como funciona" headings —
+# "whyus.title", "faq.title", "steps.title"; and each of their own repeating
+# items — "whyus.items.<i>.title/body", "faq.items.<i>.q/a",
+# "steps.items.<i>.title/body"; "contact.title"/".subtitle" too, when there's
+# no real Contacto page), none of which have a per-client field of their
+# own — saved into content["_overrides"] instead (see main.py's
+# _apply_content_edit's fallback branch) and read back by key at render
+# time. Buttons (the CTA link text) and the value-tiles band are
+# deliberately left untagged — out of the editable set rather than
+# offering a "save" for text that isn't meant to be user-editable.
+# hero.title is the one field allowed real markup (a <span class="hl">
+# word highlight) — see _hero_title_html. "Salvar" POSTs the edited texts
+# to /save-edits, which
 # merges them into the thread's content and rebuilds this very file — so
 # the next publish (whenever payment completes) already carries the edits.
 # Must be stripped before a page is published to WordPress (see wp.py's
@@ -851,10 +880,18 @@ box-shadow:0 10px 30px -10px rgba(0,0,0,.6);opacity:0;transition:opacity .2s eas
     document.addEventListener('click', guardLinks, true);
   }
 
+  // hero.title is the one field allowed to keep a <span class="hl"> word
+  // highlight (the curated default's own markup) — textContent would throw
+  // it away, so that one key is captured as innerHTML instead (preserved
+  // as long as the client doesn't retype over the highlighted word itself).
+  // Saved verbatim, then sanitized/rebuilt on every render (see this same
+  // file's _hero_title_html) — never trusted as raw HTML as-is. Every
+  // other field stays plain textContent.
   function collectEdits(){
     var edits = {};
     document.querySelectorAll(SELECTOR).forEach(function(el){
-      edits[el.getAttribute('data-sw-key')] = el.textContent.trim();
+      var key = el.getAttribute('data-sw-key');
+      edits[key] = key === 'hero.title' ? el.innerHTML.trim() : el.textContent.trim();
     });
     return edits;
   }
@@ -1193,7 +1230,7 @@ def render_html(
     # HTML meaning, so (and only then) it gets escaped here.
     h_title_d, h_sub_d, h_cta = hero_copy(niche, name, market)
     _ht_ov, _hs_ov = overrides.get("hero.title"), overrides.get("hero.subtitle")
-    h_title = esc(_ht_ov) if _ht_ov else h_title_d
+    h_title = _hero_title_html(_ht_ov) if _ht_ov else h_title_d
     h_sub = esc(_hs_ov) if _hs_ov else h_sub_d
 
     pages = [(n, p) for n, p in content.items() if n != "_overrides"]
@@ -1240,8 +1277,9 @@ def render_html(
     why_title = esc(overrides.get("whyus.title") or why_title_d)
     why_feat = "".join(
         f'<div class="item"><div class="ic">{_icon(ic, 22)}</div>'
-        f'<div><h3>{t}</h3><p>{d}</p></div></div>'
-        for ic, t, d in why_items
+        f'<div><h3 data-sw-key="whyus.items.{i}.title">{esc(overrides.get(f"whyus.items.{i}.title") or t)}</h3>'
+        f'<p data-sw-key="whyus.items.{i}.body">{esc(overrides.get(f"whyus.items.{i}.body") or d)}</p></div></div>'
+        for i, (ic, t, d) in enumerate(why_items)
     )
     whyus_sec = (
         f'<section class="block"><div class="wrap imgtext">'
@@ -1268,8 +1306,9 @@ def render_html(
     faq_title_d, faq_items = (FAQS_BR if is_br else FAQS).get(niche, (FAQS_BR if is_br else FAQS)["generic"])
     faq_title = esc(overrides.get("faq.title") or faq_title_d)
     faq_html = "".join(
-        f'<details><summary>{esc(q)}</summary><div class="ans">{esc(a)}</div></details>'
-        for q, a in faq_items
+        f'<details><summary data-sw-key="faq.items.{i}.q">{esc(overrides.get(f"faq.items.{i}.q") or q)}</summary>'
+        f'<div class="ans" data-sw-key="faq.items.{i}.a">{esc(overrides.get(f"faq.items.{i}.a") or a)}</div></details>'
+        for i, (q, a) in enumerate(faq_items)
     )
     faq_sec = (
         f'<section class="block"><div class="wrap">'
@@ -1281,7 +1320,9 @@ def render_html(
     steps_title_d, steps_list = steps_src.get(niche, steps_src["generic"])
     steps_title = esc(overrides.get("steps.title") or steps_title_d)
     steps_html = "".join(
-        f'<div class="step"><div class="n">{i + 1}</div><h3>{t}</h3><p>{d}</p></div>'
+        f'<div class="step"><div class="n">{i + 1}</div>'
+        f'<h3 data-sw-key="steps.items.{i}.title">{esc(overrides.get(f"steps.items.{i}.title") or t)}</h3>'
+        f'<p data-sw-key="steps.items.{i}.body">{esc(overrides.get(f"steps.items.{i}.body") or d)}</p></div>'
         for i, (t, d) in enumerate(steps_list)
     )
     steps_sec = (
