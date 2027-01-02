@@ -1176,7 +1176,9 @@ def render_html(
     # nav
     nav_links = "".join(f'<a href="#{_slug(n)}">{esc(n)}</a>' for n, _ in pages)
     last_cta = esc(pages[-1][1]["cta"])
-    last_cta_key = f' data-sw-key="{esc(pages[-1][0])}.cta"'
+    # No data-sw-key here on purpose: this text renders as the nav/CTA-band
+    # *buttons* (see their markup below), and buttons must stay out of the
+    # inline editor's reach even though this field is content-backed.
 
     def _head(eyebrow_text, title, sub="", key_prefix=""):
         t_key = f' data-sw-key="{esc(key_prefix)}.title"' if key_prefix else ""
@@ -1265,10 +1267,15 @@ def render_html(
         if chips else ""
     )
 
-    # contact
+    # contact — same content-backed title/subtitle as services/about when the
+    # client actually has a contact page, so it gets the same editable
+    # data-sw-key treatment via _head(); the hardcoded fallback strings below
+    # have no backing field, so they're left untagged (key_prefix="").
+    contact_key_prefix = ""
     if contact:
         cn, cp = contact
-        c_title, c_sub = esc(cp["title"]), esc(cp["subtitle"])
+        c_title, c_sub = cp["title"], cp.get("subtitle", "")
+        contact_key_prefix = cn
     elif is_br:
         cn, c_title, c_sub = "Contato", "Fale conosco", "Estamos aqui pra ajudar."
     else:
@@ -1287,7 +1294,7 @@ def render_html(
         actions += f'<a class="cbtn ghost" href="mailto:{esc(email)}">{_icon("mail", 20)} Email</a>'
     contact_block = (
         f'<section id="{_slug(cn)}" class="block soft"><div class="wrap">'
-        f'<div class="head"><span class="eyebrow">{esc(cn)}</span><h2>{c_title}</h2><p>{c_sub}</p></div>'
+        f'{_head(cn, esc(c_title), c_sub, key_prefix=contact_key_prefix)}'
         f'<div class="contact-actions">{actions}</div>'
         f'</div></section>'
     )
@@ -1390,7 +1397,7 @@ def render_html(
 <body>
 <header><div class="wrap nav">
   <div class="brand"><span class="mark">{logo_mark}</span>{name}</div>
-  <nav class="nav-links">{nav_links}<a href="#{_slug(pages[-1][0])}" class="btn btn-primary" style="color:var(--accent-ink)"{last_cta_key}>{last_cta}</a></nav>
+  <nav class="nav-links">{nav_links}<a href="#{_slug(pages[-1][0])}" class="btn btn-primary" style="color:var(--accent-ink)">{last_cta}</a></nav>
 </div></header>
 
 <section class="hero" id="{_slug(pages[0][0])}"><div class="wrap hero-grid">
@@ -1420,7 +1427,7 @@ def render_html(
   <div class="cta-text">
     <h2>{cta_title}</h2>
     <p>{cta_para}</p>
-    <a class="btn" href="#{_slug(pages[-1][0])}"{last_cta_key}>{last_cta}</a>
+    <a class="btn" href="#{_slug(pages[-1][0])}">{last_cta}</a>
   </div>
 </div></section>
 
