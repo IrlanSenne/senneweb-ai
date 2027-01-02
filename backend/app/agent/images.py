@@ -38,10 +38,18 @@ NICHE_PHOTOS = {
 # exact label SPECIALTIES (templates.py) produces. Not every specialty has
 # one yet — those fall back to the niche pool above, which is still at
 # least generically plausible (a reception desk, a professional at work).
+_MASSAGE_THERAPY_PHOTOS = [
+    "1544161515-4ab6ce6db874", "1600334089648-b0d9d3028eb2", "1519823551278-64ac92734fb1",
+]
 SPECIALTY_PHOTOS = {
-    "Massoterapia / Massagem Terapêutica": [
-        "1544161515-4ab6ce6db874", "1600334089648-b0d9d3028eb2", "1519823551278-64ac92734fb1",
-    ],
+    "Massoterapia / Massagem Terapêutica": _MASSAGE_THERAPY_PHOTOS,
+    # Same pool as massage therapy above: both are hands-on manual-therapy
+    # treatment scenes, and either reads fine for "Fisioterapia" — what
+    # actually mattered was getting it OFF the "health" niche default photos,
+    # which skew dentist/clinic (reported live: a physio+massage client got a
+    # dental photo because "Fisioterapia" has no override of its own and
+    # fell through to that default).
+    "Fisioterapia": _MASSAGE_THERAPY_PHOTOS,
     "Remodelações e Renovações": [
         "1581094288338-2314dddb7ece", "1600566752355-35792bedcfea", "1504307651254-35680f356dfd",
     ],
