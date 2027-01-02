@@ -9,12 +9,17 @@ name: Keep backend awake
 # warm so a real visitor never hits a cold start.
 #
 # GitHub's own scheduler, not a third-party account: free on a public repo,
-# no sign-up needed. Schedules can slip a few minutes under load — fine here,
-# we only need "often enough to beat the idle timeout", not to the minute.
+# no sign-up needed. BUT GitHub documents scheduled workflows as best-effort
+# only — under load (often around the top of the hour) a run can slip by
+# 20-40+ minutes, which is enough to blow straight through Render's 15-min
+# idle timeout even at "every 10 minutes". */5 buys more margin against that
+# slip, but it does not remove it: if cold starts are still happening, add a
+# real external monitor (UptimeRobot, cron-job.org) hitting /health on a
+# guaranteed interval as the reliable keep-alive, and keep this as backup.
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch: {}
 
 jobs:
